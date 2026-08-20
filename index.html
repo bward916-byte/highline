@@ -4,20 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
-<title>HIGHLINE — Phase 1: Engine Core</title>
+<title>HIGHLINE — Phase 2: Bridges &amp; Icons</title>
 <style>
-  :root{
-    --ink:#e8e4da;
-    --bg:#10131a;
-  }
+  :root{ --ink:#e8e4da; --bg:#10131a; }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);
     font-family:Georgia,'Times New Roman',serif;color:var(--ink);}
   #game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;}
-
   .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;background:rgba(12,15,21,.92);z-index:20;text-align:center;
-    padding:24px;}
+    justify-content:center;background:rgba(12,15,21,.92);z-index:20;text-align:center;padding:24px;}
   .overlay h1{font-size:clamp(34px,7vw,64px);letter-spacing:.38em;font-weight:400;
     text-indent:.38em;margin-bottom:10px;}
   .overlay .sub{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;
@@ -28,23 +23,18 @@
   .overlay .hint{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));
     font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.14em;color:#5b6270;}
   .hidden{display:none !important;}
-
   #rotate{display:none;z-index:40;}
-  @media (orientation: portrait){
-    #rotate{display:flex;}
-  }
+  @media (orientation: portrait){ #rotate{display:flex;} }
   #rotate .phone{width:44px;height:74px;border:3px solid #c9c2b2;border-radius:8px;
     margin-bottom:26px;animation:rot 2.2s ease-in-out infinite;}
   @keyframes rot{0%,20%{transform:rotate(0)}55%,80%{transform:rotate(90deg)}100%{transform:rotate(90deg)}}
   #rotate p{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.24em;color:#c9c2b2;}
-
   #pauseBtn{position:fixed;top:calc(10px + env(safe-area-inset-top));
     right:calc(12px + env(safe-area-inset-right));z-index:15;width:44px;height:44px;
     border:1px solid rgba(232,228,218,.28);border-radius:50%;background:rgba(16,19,26,.35);
     color:rgba(232,228,218,.8);font-family:ui-monospace,monospace;font-size:13px;letter-spacing:2px;
     text-indent:2px;cursor:pointer;backdrop-filter:blur(2px);}
   #pauseBtn:active{background:rgba(232,228,218,.15);}
-
   .card-btn{margin-top:34px;padding:13px 34px;border:1px solid rgba(232,228,218,.4);
     background:transparent;color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;
     font-size:12px;letter-spacing:.26em;text-indent:.26em;cursor:pointer;border-radius:2px;}
@@ -55,21 +45,17 @@
 <body>
 <canvas id="game"></canvas>
 
-<!-- rotate prompt (portrait) -->
 <div id="rotate" class="overlay">
-  <div class="phone"></div>
-  <p>ROTATE TO LANDSCAPE</p>
+  <div class="phone"></div><p>ROTATE TO LANDSCAPE</p>
 </div>
 
-<!-- begin -->
 <div id="begin" class="overlay">
   <h1>HIGHLINE</h1>
-  <div class="sub">Phase 1 · Engine Core · Graybox</div>
+  <div class="sub">Phase 2 · Bridges &amp; Icons</div>
   <div class="tap">TAP TO BEGIN</div>
-  <div class="hint">touch: left-side pad to move &nbsp;·&nbsp; keys: ←/→ or A/D</div>
+  <div class="hint">pad: move · tap icons to act &nbsp;·&nbsp; keys: ←/→ move, ↑/↓ climb, space = action</div>
 </div>
 
-<!-- pause -->
 <div id="paused" class="overlay hidden">
   <div class="stack">
     <h1 style="font-size:22px;letter-spacing:.5em;text-indent:.5em;">PAUSED</h1>
@@ -78,12 +64,11 @@
   </div>
 </div>
 
-<!-- end of graybox -->
 <div id="endCard" class="overlay hidden">
   <div class="stack">
     <div class="sub" style="margin-bottom:14px;">CHAPTER</div>
     <h1 style="font-size:40px;letter-spacing:.4em;text-indent:.4em;">I</h1>
-    <div class="sub" style="margin-top:14px;">Graybox complete · Phase 1</div>
+    <div class="sub" style="margin-top:14px;">Two crossings behind you · Phase 2</div>
     <button class="card-btn" id="againBtn">WALK IT AGAIN</button>
   </div>
 </div>
@@ -93,463 +78,811 @@
 <script>
 'use strict';
 /* =========================================================================
-   HIGHLINE — Phase 1: Engine Core
-   - Fixed-timestep loop (60 Hz update, rAF render)
-   - Landscape enforcement + fullscreen on first gesture
-   - Floating-origin left movement pad (multi-touch safe) + keyboard fallback
-   - Damped look-ahead camera with world clamping
-   - Polyline terrain: slope traversal, uphill/downhill speed shaping
-   - 3-layer tileable parallax ridges + cached sky/vignette
-   - Procedural walker rig (legs/arms/torso lean/breath) + verlet scarf
-     (the scarf is the first client of the verlet solver that Phase 2
-      bridges and Phase 3 cloth/wind will reuse)
+   HIGHLINE — Phase 2: Bridges & Icons
+   Adds to Phase 1:
+   - Terrain split into solid segments with canyon gaps between them
+   - Verlet suspension bridges (pinned chains, planks, handrail, hangers)
+     that sag, sway in wind, and flex under the player's weight
+   - Contextual world-anchored action icons: JUMP / CLIMB / INSPECT
+   - Jump + airborne physics, soft-fail into canyons w/ respawn fade
+   - Climbable cliff face (pad goes vertical while climbing)
+   - Cinematic vignette system (letterbox bars, camera push-in) on the
+     first story beat: a still-warm camp someone left ahead of you
+   - Camera zoom zones (pulls wide over both bridges)
    ========================================================================= */
 
-/* ---------- constants ---------- */
-const VIEW_H     = 540;          // design view height in world units
-const MAX_ASPECT = 21/9;         // widest visible aspect (soft pillar clamp)
-const STEP       = 1/60;         // fixed update step
-const RUN        = 150;          // world units/sec at full pad displacement
-const ACCEL      = 620;
-const WORLD_END  = 5900;
+const VIEW_H=540, MAX_ASPECT=21/9, STEP=1/60;
+const RUN=150, ACCEL=620, GRAV=640, JUMP_VY=-258;
+const WORLD_END=5900;
 
-/* palette (graybox with one accent — the scarf) */
-const PAL = {
-  skyTop:   '#151a26',
-  skyMid:   '#3a4356',
-  skyLow:   '#8d94a4',
-  horizon:  '#cbb98f',
-  ridgeFar: '#6d7689',
-  ridgeMid: '#4e576a',
-  ridgeNear:'#3a4253',
-  ground:   '#232833',
-  groundEdge:'#525b6d',
-  figure:   '#12151c',
-  scarf:    '#b8402f',
-  pad:      'rgba(232,228,218,'
+const PAL={
+  skyTop:'#151a26', skyMid:'#3a4356', skyLow:'#8d94a4', horizon:'#cbb98f',
+  ridgeFar:'#6d7689', ridgeMid:'#4e576a', ridgeNear:'#3a4253',
+  ground:'#232833', groundEdge:'#525b6d', wall:'#1c212b',
+  figure:'#12151c', scarf:'#b8402f',
+  rope:'#8a7a5e', plank:'#6e5f47', post:'#4d4232',
+  pad:'rgba(232,228,218,'
 };
 
 /* ---------- canvas / resize ---------- */
-const cvs = document.getElementById('game');
-const ctx = cvs.getContext('2d');
-let dpr = 1, scale = 1, viewW = 960, viewH = VIEW_H;
-let cssW = 0, cssH = 0;
-let skyCache = null, vigCache = null;
+const cvs=document.getElementById('game');
+const ctx=cvs.getContext('2d');
+let dpr=1, scale=1, viewW=960, viewH=VIEW_H, cssW=0, cssH=0;
+let skyCache=null, vigCache=null;
 
 function resize(){
-  const vv = window.visualViewport;
-  cssW = Math.round(vv ? vv.width  : innerWidth);
-  cssH = Math.round(vv ? vv.height : innerHeight);
-  dpr  = Math.min(window.devicePixelRatio || 1, 2);
-  cvs.width  = Math.round(cssW * dpr);
-  cvs.height = Math.round(cssH * dpr);
-  cvs.style.width  = cssW + 'px';
-  cvs.style.height = cssH + 'px';
-  // scale so we never show more than VIEW_H vertically or MAX_ASPECT horizontally
-  scale = Math.max(cvs.height / VIEW_H, cvs.width / (VIEW_H * MAX_ASPECT));
-  viewW = cvs.width  / scale;
-  viewH = cvs.height / scale;
+  const vv=window.visualViewport;
+  cssW=Math.round(vv?vv.width:innerWidth);
+  cssH=Math.round(vv?vv.height:innerHeight);
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  cvs.width=Math.round(cssW*dpr); cvs.height=Math.round(cssH*dpr);
+  cvs.style.width=cssW+'px'; cvs.style.height=cssH+'px';
+  scale=Math.max(cvs.height/VIEW_H, cvs.width/(VIEW_H*MAX_ASPECT));
+  viewW=cvs.width/scale; viewH=cvs.height/scale;
   buildSky(); buildVignette();
 }
-addEventListener('resize', resize);
-if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+addEventListener('resize',resize);
+if(window.visualViewport) visualViewport.addEventListener('resize',resize);
 
 function buildSky(){
-  skyCache = document.createElement('canvas');
-  skyCache.width = 4; skyCache.height = 512;
-  const g = skyCache.getContext('2d');
-  const gr = g.createLinearGradient(0,0,0,512);
-  gr.addColorStop(0.00, PAL.skyTop);
-  gr.addColorStop(0.45, PAL.skyMid);
-  gr.addColorStop(0.78, PAL.skyLow);
-  gr.addColorStop(1.00, PAL.horizon);
-  g.fillStyle = gr; g.fillRect(0,0,4,512);
+  skyCache=document.createElement('canvas'); skyCache.width=4; skyCache.height=512;
+  const g=skyCache.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,512);
+  gr.addColorStop(0,PAL.skyTop); gr.addColorStop(.45,PAL.skyMid);
+  gr.addColorStop(.78,PAL.skyLow); gr.addColorStop(1,PAL.horizon);
+  g.fillStyle=gr; g.fillRect(0,0,4,512);
 }
 function buildVignette(){
-  vigCache = document.createElement('canvas');
-  vigCache.width = 512; vigCache.height = 288;
-  const g = vigCache.getContext('2d');
-  const gr = g.createRadialGradient(256,144,120, 256,144,330);
-  gr.addColorStop(0,'rgba(0,0,0,0)');
-  gr.addColorStop(1,'rgba(5,7,12,0.42)');
-  g.fillStyle = gr; g.fillRect(0,0,512,288);
+  vigCache=document.createElement('canvas'); vigCache.width=512; vigCache.height=288;
+  const g=vigCache.getContext('2d');
+  const gr=g.createRadialGradient(256,144,120,256,144,330);
+  gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(5,7,12,0.42)');
+  g.fillStyle=gr; g.fillRect(0,0,512,288);
 }
 
-/* ---------- terrain (polyline; y-down, smaller y = higher) ---------- */
-const TERRAIN = [
-  [   0, 430],[ 260, 430],[ 520, 402],[ 760, 412],[1020, 352],
-  [1260, 366],[1520, 300],[1700, 312],[1980, 250],[2210, 268],
-  [2480, 206],[2700, 224],[2960, 258],[3220, 214],[3480, 160],
-  [3720, 178],[3980, 128],[4230, 148],[4520, 104],[4760, 124],
-  [5040,  86],[5300, 108],[5560,  70],[5820,  86],[6100,  86]
+/* ---------- terrain: solid segments with gaps ---------- */
+const SEGS=[
+  // A — trailhead
+  [[0,430],[260,430],[520,400],[760,372],[900,360]],
+  // (gap 1: jump, 900..980)
+  // B — approach to first canyon; camp at 1500
+  [[975,352],[1200,340],[1450,352],[1700,320],[1900,306],[2100,298]],
+  // (canyon 1: BRIDGE, 2100..2650)
+  // C — to the cliff base
+  [[2650,296],[2900,304],[3150,286],[3400,282]],
+  // (cliff at 3400: climb 282 -> 176)
+  // D — the high line
+  [[3400,176],[3650,168],[3900,178],[4150,152],[4400,160],[4600,148]],
+  // (canyon 2: BRIDGE, 4600..5000)
+  // E — end
+  [[5000,150],[5250,136],[5500,142],[5750,120],[6100,120]]
 ];
-function groundAt(x){
-  const p = TERRAIN;
-  if (x <= p[0][0]) return { y:p[0][1], s:0 };
-  for (let i=1; i<p.length; i++){
-    if (x <= p[i][0]){
-      const a=p[i-1], b=p[i], t=(x-a[0])/(b[0]-a[0]);
-      return { y:a[1]+(b[1]-a[1])*t, s:(b[1]-a[1])/(b[0]-a[0]) };
+const WALL={x:3400, yTop:176, yBot:282};
+
+function segAt(x){
+  for(const s of SEGS) if(x>=s[0][0] && x<=s[s.length-1][0]) return s;
+  return null;
+}
+function segY(s,x){
+  for(let i=1;i<s.length;i++){
+    if(x<=s[i][0]){
+      const a=s[i-1],b=s[i],t=(x-a[0])/(b[0]-a[0]);
+      return {y:a[1]+(b[1]-a[1])*t, s:(b[1]-a[1])/(b[0]-a[0])};
     }
   }
-  const l = p[p.length-1];
-  return { y:l[1], s:0 };
+  const l=s[s.length-1]; return {y:l[1],s:0};
+}
+/* ground lookup: solid segs first, then bridge decks; null = open air */
+function groundAt(x){
+  const s=segAt(x);
+  if(s){ const g=segY(s,x); return {y:g.y, s:g.s, solid:true}; }
+  for(const b of BRIDGES){
+    if(x>=b.x0-1 && x<=b.x1+1){
+      const sf=bridgeSurface(b,x);
+      if(sf) return {y:sf.y, s:sf.s, bridge:b, i:sf.i};
+    }
+  }
+  return null;
 }
 
-/* ---------- parallax ridge layers (tileable) ---------- */
-function makeRidge(color, base, amp, seed){
-  const w = 1600, h = VIEW_H;
-  const c = document.createElement('canvas'); c.width=w; c.height=h;
-  const g = c.getContext('2d');
-  g.fillStyle = color;
-  g.beginPath(); g.moveTo(0,h);
-  for (let x=0; x<=w; x+=6){
-    const t = (x/w) * Math.PI * 2;              // integer harmonics => tileable
-    const r = Math.abs(Math.sin(t*2 + seed))      * .55
-            + Math.abs(Math.sin(t*5 + seed*2.31)) * .30
-            + Math.abs(Math.sin(t*11+ seed*4.77)) * .15;
-    g.lineTo(x, base - r*amp);
+/* ---------- verlet suspension bridges ---------- */
+function makeBridge(x0,x1,sag,n){
+  const y0=segY(segAt(x0-1),x0-1).y, y1=segY(segAt(x1+1),x1+1).y;
+  const pts=[], rest=[];
+  for(let i=0;i<=n;i++){
+    const t=i/n;
+    const x=x0+(x1-x0)*t, y=y0+(y1-y0)*t + Math.sin(Math.PI*t)*sag;
+    pts.push({x,y,px:x,py:y,pin:i===0||i===n});
+  }
+  for(let i=1;i<=n;i++) rest.push(Math.hypot(pts[i].x-pts[i-1].x, pts[i].y-pts[i-1].y));
+  return {x0,x1,y0,y1,n,pts,rest};
+}
+function bridgeUpdate(b,dt,t){
+  const P=b.pts;
+  for(let i=0;i<=b.n;i++){
+    const p=P[i]; if(p.pin) continue;
+    const vx=(p.x-p.px)*0.992, vy=(p.y-p.py)*0.992;
+    p.px=p.x; p.py=p.y;
+    const wind=Math.sin(t*1.05+i*0.55)*22 + Math.sin(t*2.6+i*0.21)*9;
+    p.x+=vx; p.y+=vy + (260+wind)*dt*dt;
+  }
+  for(let k=0;k<10;k++){
+    for(let i=1;i<=b.n;i++){
+      const a=P[i-1],pB=P[i];
+      let dx=pB.x-a.x, dy=pB.y-a.y, d=Math.hypot(dx,dy)||1e-5;
+      const diff=(d-b.rest[i-1])/d*0.5;
+      if(!a.pin){ a.x+=dx*diff; a.y+=dy*diff; }
+      if(!pB.pin){ pB.x-=dx*diff; pB.y-=dy*diff; }
+    }
+  }
+}
+function bridgeSurface(b,x){
+  const P=b.pts;
+  if(x<=P[0].x)   return {y:P[0].y,   s:0, i:0};
+  if(x>=P[b.n].x) return {y:P[b.n].y, s:0, i:b.n-1};
+  for(let i=0;i<b.n;i++){
+    if(x>=P[i].x && x<=P[i+1].x){
+      const t=(x-P[i].x)/((P[i+1].x-P[i].x)||1e-5);
+      return {y:P[i].y+(P[i+1].y-P[i].y)*t, s:(P[i+1].y-P[i].y)/((P[i+1].x-P[i].x)||1e-5), i};
+    }
+  }
+  return null;
+}
+const BRIDGES=[ makeBridge(2100,2650,34,26), makeBridge(4600,5000,30,20) ];
+
+/* ---------- parallax ---------- */
+function makeRidge(color,base,amp,seed){
+  const w=1600,h=VIEW_H;
+  const c=document.createElement('canvas'); c.width=w;c.height=h;
+  const g=c.getContext('2d');
+  g.fillStyle=color; g.beginPath(); g.moveTo(0,h);
+  for(let x=0;x<=w;x+=6){
+    const t=(x/w)*Math.PI*2;
+    const r=Math.abs(Math.sin(t*2+seed))*.55+Math.abs(Math.sin(t*5+seed*2.31))*.30
+           +Math.abs(Math.sin(t*11+seed*4.77))*.15;
+    g.lineTo(x,base-r*amp);
   }
   g.lineTo(w,h); g.closePath(); g.fill();
   return c;
 }
-const LAYERS = [
-  { img:makeRidge(PAL.ridgeFar , 330, 150, 1.7), f:0.12, alpha:.85 },
-  { img:makeRidge(PAL.ridgeMid , 360, 190, 4.2), f:0.28, alpha:.95 },
-  { img:makeRidge(PAL.ridgeNear, 400, 230, 8.9), f:0.50, alpha:1   }
+const LAYERS=[
+  {img:makeRidge(PAL.ridgeFar ,330,150,1.7), f:.12, alpha:.85, col:PAL.ridgeFar },
+  {img:makeRidge(PAL.ridgeMid ,360,190,4.2), f:.28, alpha:.95, col:PAL.ridgeMid },
+  {img:makeRidge(PAL.ridgeNear,400,230,8.9), f:.50, alpha:1  , col:PAL.ridgeNear}
 ];
 
-/* ---------- verlet scarf (previews the Phase-2/3 rope & cloth solver) ---- */
-const SCARF_N = 9, SCARF_SEG = 5.5;
-const scarf = [];
+/* ---------- verlet scarf ---------- */
+const SCARF_N=9, SCARF_SEG=5.5, scarf=[];
 function scarfInit(x,y){
-  scarf.length = 0;
-  for (let i=0;i<SCARF_N;i++) scarf.push({x:x-i*SCARF_SEG, y:y, px:x-i*SCARF_SEG, py:y});
+  scarf.length=0;
+  for(let i=0;i<SCARF_N;i++) scarf.push({x:x-i*SCARF_SEG,y,px:x-i*SCARF_SEG,py:y});
 }
-function scarfUpdate(dt, ax, ay, wind){
-  for (let i=1;i<SCARF_N;i++){
-    const p = scarf[i];
-    const vx = (p.x-p.px)*0.985, vy=(p.y-p.py)*0.985;
+function scarfUpdate(dt,ax){
+  for(let i=1;i<SCARF_N;i++){
+    const p=scarf[i];
+    const vx=(p.x-p.px)*0.985, vy=(p.y-p.py)*0.985;
     p.px=p.x; p.py=p.y;
-    p.x += vx + (wind + ax)*dt*dt;
-    p.y += vy + (40  + ay)*dt*dt;
+    p.x+=vx+ax*dt*dt; p.y+=vy+40*dt*dt;
   }
-  for (let k=0;k<3;k++){
-    for (let i=1;i<SCARF_N;i++){
-      const a=scarf[i-1], b=scarf[i];
-      let dx=b.x-a.x, dy=b.y-a.y;
-      let d=Math.hypot(dx,dy)||1e-5;
-      const diff=(d-SCARF_SEG)/d;
-      if(i===1){ b.x-=dx*diff; b.y-=dy*diff; }
-      else{ a.x+=dx*diff*.5; a.y+=dy*diff*.5; b.x-=dx*diff*.5; b.y-=dy*diff*.5; }
+  for(let k=0;k<3;k++)
+    for(let i=1;i<SCARF_N;i++){
+      const a=scarf[i-1],b=scarf[i];
+      let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1e-5;
+      const f=(d-SCARF_SEG)/d;
+      if(i===1){ b.x-=dx*f; b.y-=dy*f; }
+      else{ a.x+=dx*f*.5;a.y+=dy*f*.5;b.x-=dx*f*.5;b.y-=dy*f*.5; }
     }
-  }
 }
 
-/* ---------- input: floating pad + keyboard ---------- */
-const pad = { id:null, ox:0, oy:0, dx:0, dy:0, R:56 };
-let keyAxis = 0;
-const keys = {};
-function axis(){
-  if (pad.id !== null){
-    const a = pad.dx / pad.R;
-    return Math.abs(a) < 0.12 ? 0 : Math.max(-1, Math.min(1, a));
+/* ---------- smoke (camp) ---------- */
+const SMOKE=[];
+for(let i=0;i<16;i++) SMOKE.push({t:Math.random()*6});
+function smokeUpdate(dt){ for(const s of SMOKE){ s.t+=dt; if(s.t>6) s.t-=6; } }
+
+/* ---------- input ---------- */
+const pad={id:null,ox:0,oy:0,dx:0,dy:0,R:56};
+let keyAxis=0, keyVert=0;
+const keys={};
+function axisH(){
+  if(pad.id!==null){
+    const a=pad.dx/pad.R;
+    return Math.abs(a)<0.12?0:Math.max(-1,Math.min(1,a));
   }
   return keyAxis;
 }
-cvs.addEventListener('pointerdown', e=>{
-  if (!state.begun || state.paused) return;
-  if (pad.id === null && e.clientX < cssW * 0.45){
-    pad.id = e.pointerId; pad.ox = e.clientX; pad.oy = e.clientY;
-    pad.dx = 0; pad.dy = 0;
+function axisV(){
+  if(pad.id!==null){
+    const a=pad.dy/pad.R;
+    return Math.abs(a)<0.16?0:Math.max(-1,Math.min(1,a));
+  }
+  return keyVert;
+}
+cvs.addEventListener('pointerdown',e=>{
+  if(!state.begun||state.paused||cine.on) return;
+  // icons win over the pad
+  if(iconTap(e.clientX,e.clientY)) return;
+  if(pad.id===null && e.clientX<cssW*0.45){
+    pad.id=e.pointerId; pad.ox=e.clientX; pad.oy=e.clientY; pad.dx=0; pad.dy=0;
     cvs.setPointerCapture?.(e.pointerId);
   }
 });
-cvs.addEventListener('pointermove', e=>{
-  if (e.pointerId !== pad.id) return;
-  let dx = e.clientX - pad.ox, dy = e.clientY - pad.oy;
-  const d = Math.hypot(dx,dy);
-  if (d > pad.R * 1.35){                       // floating origin drift
-    const k = (d - pad.R*1.35)/d;
-    pad.ox += dx*k; pad.oy += dy*k;
-    dx = e.clientX - pad.ox; dy = e.clientY - pad.oy;
+cvs.addEventListener('pointermove',e=>{
+  if(e.pointerId!==pad.id) return;
+  let dx=e.clientX-pad.ox, dy=e.clientY-pad.oy;
+  const d=Math.hypot(dx,dy);
+  if(d>pad.R*1.35){
+    const k=(d-pad.R*1.35)/d;
+    pad.ox+=dx*k; pad.oy+=dy*k;
+    dx=e.clientX-pad.ox; dy=e.clientY-pad.oy;
   }
-  const dd = Math.hypot(dx,dy);
-  if (dd > pad.R){ dx = dx/dd*pad.R; dy = dy/dd*pad.R; }
-  pad.dx = dx; pad.dy = dy;
+  const dd=Math.hypot(dx,dy);
+  if(dd>pad.R){ dx=dx/dd*pad.R; dy=dy/dd*pad.R; }
+  pad.dx=dx; pad.dy=dy;
 });
-function padEnd(e){ if (e.pointerId === pad.id){ pad.id=null; pad.dx=0; pad.dy=0; } }
-cvs.addEventListener('pointerup', padEnd);
-cvs.addEventListener('pointercancel', padEnd);
-
-addEventListener('keydown', e=>{
+function padEnd(e){ if(e.pointerId===pad.id){ pad.id=null; pad.dx=0; pad.dy=0; } }
+cvs.addEventListener('pointerup',padEnd);
+cvs.addEventListener('pointercancel',padEnd);
+addEventListener('keydown',e=>{
   keys[e.code]=true; syncKeys();
-  if (e.code==='Escape' && state.begun) togglePause();
+  if(e.code==='Escape'&&state.begun) togglePause();
+  if((e.code==='Space'||e.code==='KeyE')&&state.begun&&!state.paused&&!cine.on){
+    const a=activeIcons(); if(a.length) a[0].act();
+  }
 });
-addEventListener('keyup',   e=>{ keys[e.code]=false; syncKeys(); });
+addEventListener('keyup',e=>{ keys[e.code]=false; syncKeys(); });
 function syncKeys(){
-  const l = keys['ArrowLeft']||keys['KeyA'], r = keys['ArrowRight']||keys['KeyD'];
-  keyAxis = (r?1:0) - (l?1:0);
+  keyAxis=((keys['ArrowRight']||keys['KeyD'])?1:0)-((keys['ArrowLeft']||keys['KeyA'])?1:0);
+  keyVert=((keys['ArrowDown']||keys['KeyS'])?1:0)-((keys['ArrowUp']||keys['KeyW'])?1:0);
 }
 
-/* ---------- game state ---------- */
-const state = { begun:false, paused:false, ended:false, t:0 };
-const player = { x:90, y:0, vx:0, face:1, phase:0, air:0 };
-const cam = { x:0, y:0 };
+/* ---------- state ---------- */
+const state={begun:false,paused:false,ended:false,t:0,fade:0,fadeDir:0};
+const player={x:90,y:0,vx:0,vy:0,face:1,phase:0,grounded:true,mode:'walk',lastSafe:90};
+const cam={x:0,y:0,z:1};
+const cine={on:false,t:0,dur:0,fx:0,fy:0,zoom:1,bar:0};
+
+const ZONES=[ {x0:2080,x1:2680,z:.74}, {x0:4580,x1:5030,z:.80} ];
 
 function resetChapter(){
-  player.x = 90; player.vx = 0; player.face = 1; player.phase = 0;
-  const g = groundAt(player.x); player.y = g.y;
-  cam.x = player.x; cam.y = player.y;
-  scarfInit(player.x, player.y-52);
-  state.ended = false; state.t = 0;
+  player.x=90; player.vx=0; player.vy=0; player.face=1; player.phase=0;
+  player.grounded=true; player.mode='walk'; player.lastSafe=90;
+  player.y=groundAt(player.x).y;
+  cam.x=player.x; cam.y=player.y; cam.z=1;
+  scarfInit(player.x,player.y-52);
+  state.ended=false; state.t=0; state.fade=0; state.fadeDir=0;
+  cine.on=false; cine.bar=0;
   document.getElementById('endCard').classList.add('hidden');
+}
+
+/* ---------- icons ---------- */
+function doJump(dir){
+  if(!player.grounded||player.mode!=='walk') return;
+  player.grounded=false; player.vy=JUMP_VY;
+  player.vx=dir*Math.max(Math.abs(player.vx),158);
+  player.face=dir;
+}
+function startClimb(){
+  if(player.mode!=='walk'||!player.grounded) return;
+  player.mode='climb'; player.vx=0;
+  player.x=WALL.x-7; player.y=WALL.yBot-8;
+}
+function inspectCamp(){
+  cine.on=true; cine.t=0; cine.dur=4.6;
+  cine.fx=1502; cine.fy=groundAt(1502).y-26; cine.zoom=1.5;
+}
+const ICONS=[
+  {x:880 ,glyph:'jump', r:64, cond:()=>player.grounded&&player.mode==='walk'&&player.x>=858&&player.x<=902, act:()=>doJump( 1)},
+  {x:1000,glyph:'jump', r:64, cond:()=>player.grounded&&player.mode==='walk'&&player.x>=975&&player.x<=1020, act:()=>doJump(-1)},
+  {x:1502,glyph:'eye',  r:58, cond:()=>player.grounded&&player.mode==='walk', act:inspectCamp},
+  {x:3384,glyph:'climb',r:56, cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALL.yTop+40, act:startClimb}
+];
+function activeIcons(){
+  const out=[];
+  for(const ic of ICONS){
+    if(Math.abs(player.x-ic.x)<=ic.r && (!ic.cond||ic.cond())) out.push(ic);
+  }
+  out.sort((a,b)=>Math.abs(player.x-a.x)-Math.abs(player.x-b.x));
+  return out.slice(0,2);
+}
+function iconTap(cx,cy){
+  const vx=cx*dpr/scale, vy=cy*dpr/scale;
+  for(const ic of activeIcons()){
+    const p=iconScreen(ic);
+    if(Math.hypot(vx-p.x,vy-p.y) < 30*dpr/scale + 8){ ic.act(); return true; }
+  }
+  return false;
+}
+function iconAnchor(ic){
+  const gy=(ic.glyph==='climb') ? (WALL.yBot-34) : (groundAt(ic.x)?groundAt(ic.x).y:300);
+  return {x:ic.x, y:gy-64};
+}
+function iconScreen(ic){ const a=iconAnchor(ic); return w2s(a.x,a.y); }
+
+/* ---------- world<->screen (accounts for zoom) ---------- */
+function w2s(wx,wy){
+  return { x:(wx-cam.x)*cam.z + viewW/2,
+           y:(wy-cam.y + viewH*0.16)*cam.z + viewH/2 };
 }
 
 /* ---------- update ---------- */
 function update(dt){
-  state.t += dt;
-  const a = axis();
+  state.t+=dt;
+  for(const b of BRIDGES) bridgeUpdate(b,dt,state.t);
+  smokeUpdate(dt);
 
-  // slope-shaped target speed: slower up, a touch faster down
-  const g0 = groundAt(player.x);
-  const along = g0.s * (a===0 ? player.face : Math.sign(a)); // dy/dx along travel
-  let mul = 1;
-  if (along < 0)      mul = 1 / (1 + (-along)*1.9);   // climbing
-  else if (along > 0) mul = 1 + Math.min(0.25, along*0.5);
-  const target = a * RUN * mul;
+  if(cine.on){
+    cine.t+=dt;
+    cine.bar=Math.min(1,cine.bar+dt*2.2);
+    cam.x+=(cine.fx-cam.x)*Math.min(1,dt*2.4);
+    cam.y+=(cine.fy-cam.y)*Math.min(1,dt*2.4);
+    cam.z+=(cine.zoom-cam.z)*Math.min(1,dt*1.6);
+    if(cine.t>=cine.dur) cine.on=false;
+    updateScarf(dt);
+    return;
+  }
+  cine.bar=Math.max(0,cine.bar-dt*2.2);
 
-  // accelerate toward target
-  const dv = target - player.vx;
-  const maxDv = ACCEL * dt;
-  player.vx += Math.max(-maxDv, Math.min(maxDv, dv));
-  if (a !== 0) player.face = Math.sign(a);
+  if(player.mode==='climb') updateClimb(dt);
+  else updateWalk(dt);
 
-  // integrate + snap to ground (Phase 1: continuous terrain)
-  player.x = Math.max(30, Math.min(WORLD_END + 80, player.x + player.vx*dt));
-  const g = groundAt(player.x);
-  player.y = g.y;
+  // fail: fell into a canyon
+  if(player.y>720 && !player.grounded){
+    state.fadeDir=1;
+  }
+  if(state.fadeDir===1){
+    state.fade=Math.min(1,state.fade+dt*2.6);
+    if(state.fade>=1){
+      player.x=player.lastSafe; player.vx=0; player.vy=0;
+      player.grounded=true; player.mode='walk';
+      player.y=groundAt(player.x).y;
+      state.fadeDir=-1;
+    }
+  } else if(state.fadeDir===-1){
+    state.fade=Math.max(0,state.fade-dt*1.8);
+    if(state.fade<=0) state.fadeDir=0;
+  }
 
-  // walk-cycle phase
-  player.phase += Math.abs(player.vx) * dt * 0.085;
+  // camera
+  const tz=zoneZoom();
+  cam.z+=(tz-cam.z)*Math.min(1,dt*1.5);
+  const lookX=player.x+player.face*110;
+  cam.x+=(lookX-cam.x)*Math.min(1,dt*2.6);
+  cam.y+=(player.y-cam.y)*Math.min(1,dt*2.0);
+  const halfW=viewW/2/cam.z;
+  cam.x=Math.max(halfW-60,Math.min(WORLD_END+140-halfW+60,cam.x));
 
-  // camera: damped follow with facing look-ahead, lower-third framing
-  const lookX = player.x + player.face * 110;
-  cam.x += (lookX - cam.x) * Math.min(1, dt*2.6);
-  cam.y += (player.y - cam.y) * Math.min(1, dt*2.0);
-  const halfW = viewW/2;
-  cam.x = Math.max(halfW - 60, Math.min(WORLD_END + 140 - halfW + 60, cam.x));
+  updateScarf(dt);
 
-  // scarf: pinned at neck, blown by travel + ambient breeze
-  const neck = neckPos();
-  scarf[0].x = neck.x; scarf[0].y = neck.y;
-  scarf[0].px = neck.x; scarf[0].py = neck.y;
-  const breeze = Math.sin(state.t*0.7)*26 + Math.sin(state.t*2.3)*12;
-  scarfUpdate(dt, -player.vx*2.2 + breeze - player.face*18, 0, 0);
-
-  // chapter end
-  if (!state.ended && player.x >= WORLD_END){
-    state.ended = true;
+  if(!state.ended && player.x>=WORLD_END){
+    state.ended=true;
     document.getElementById('endCard').classList.remove('hidden');
   }
 }
+function zoneZoom(){
+  for(const z of ZONES) if(player.x>=z.x0&&player.x<=z.x1) return z.z;
+  return 1;
+}
+function updateWalk(dt){
+  const a=axisH();
+  if(player.grounded){
+    const g=groundAt(player.x);
+    const onBridge=g&&g.bridge;
+    const along=(g?g.s:0)*(a===0?player.face:Math.sign(a));
+    let mul=1;
+    if(along<0) mul=1/(1+(-along)*1.9);
+    else if(along>0) mul=1+Math.min(.25,along*.5);
+    if(onBridge) mul*=0.8;
+    const target=a*RUN*mul;
+    const dv=target-player.vx, mdv=ACCEL*dt;
+    player.vx+=Math.max(-mdv,Math.min(mdv,dv));
+    if(a!==0) player.face=Math.sign(a);
+
+    let nx=Math.max(30,Math.min(WORLD_END+80,player.x+player.vx*dt));
+    const ng=groundAt(nx);
+    if(!ng){ // would step into open air: hold the edge
+      player.vx=0;
+    } else if(ng.y < player.y-26){ // too tall to step up (the cliff)
+      player.vx=0;
+    } else if(ng.y > player.y+26 && ng.solid){ // walked off a drop
+      player.x=nx; player.grounded=false; player.vy=0;
+    } else {
+      player.x=nx; player.y=ng.y;
+      if(ng.bridge){
+        const P=ng.bridge.pts, i=ng.i;
+        P[i].y+=26*dt; P[i+1].y+=26*dt;   // weight impulse
+      } else if(ng.solid){
+        const s=segAt(player.x);
+        if(player.x>s[0][0]+36 && player.x<s[s.length-1][0]-36) player.lastSafe=player.x;
+      }
+    }
+    player.phase+=Math.abs(player.vx)*dt*0.085;
+  } else {
+    // airborne
+    player.vy+=GRAV*dt;
+    player.vx+=a*ACCEL*0.4*dt;
+    player.vx=Math.max(-RUN*1.2,Math.min(RUN*1.2,player.vx));
+    player.x+=player.vx*dt;
+    player.y+=player.vy*dt;
+    const g=groundAt(player.x);
+    if(g && player.vy>0 && player.y>=g.y-1){
+      player.y=g.y; player.vy=0; player.grounded=true;
+    }
+  }
+}
+function updateClimb(dt){
+  const v=axisV();               // -1 = up
+  player.vx=0;
+  player.y+=v*62*dt;
+  player.phase+=Math.abs(v)*dt*5.2;
+  if(player.y<=WALL.yTop+2){     // topped out
+    player.mode='walk'; player.x=WALL.x+14;
+    player.y=groundAt(player.x).y; player.grounded=true; player.face=1;
+    player.lastSafe=player.x;
+  } else if(player.y>=WALL.yBot-2 && v>0){
+    player.mode='walk'; player.x=WALL.x-12;
+    player.y=groundAt(player.x).y; player.grounded=true;
+  }
+}
+function updateScarf(dt){
+  const n=neckPos();
+  scarf[0].x=n.x; scarf[0].y=n.y; scarf[0].px=n.x; scarf[0].py=n.y;
+  const breeze=Math.sin(state.t*0.7)*26+Math.sin(state.t*2.3)*12;
+  scarfUpdate(dt,-player.vx*2.2+breeze-player.face*18);
+}
 function neckPos(){
-  const bob = Math.sin(state.t*2.1) * (Math.abs(player.vx)<4 ? 1.1 : 0.4);
-  return { x: player.x + torsoLean()*0.6, y: player.y - 52 + bob };
+  const bob=Math.sin(state.t*2.1)*(Math.abs(player.vx)<4?1.1:0.4);
+  return {x:player.x+torsoLean()*0.6, y:player.y-52+bob};
 }
 function torsoLean(){
-  const sl = groundAt(player.x).s;
-  return Math.max(-9, Math.min(9, player.vx*0.045)) + (-sl*6)*Math.sign(player.face);
+  if(player.mode==='climb') return 0;
+  const g=groundAt(player.x), sl=g?g.s:0;
+  return Math.max(-9,Math.min(9,player.vx*0.045))+(-sl*6)*Math.sign(player.face);
 }
 
 /* ---------- render ---------- */
 function render(){
   ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.drawImage(skyCache,0,0,viewW,viewH);
 
-  // sky
-  ctx.drawImage(skyCache, 0,0, viewW, viewH);
-
-  // low sun disc
-  const sunX = viewW*0.72 - cam.x*0.03, sunY = viewH*0.34;
-  const sg = ctx.createRadialGradient(sunX,sunY,2, sunX,sunY,60);
+  const sunX=viewW*0.72-cam.x*0.03, sunY=viewH*0.34;
+  const sg=ctx.createRadialGradient(sunX,sunY,2,sunX,sunY,60);
   sg.addColorStop(0,'rgba(233,214,170,.85)');
-  sg.addColorStop(0.25,'rgba(233,214,170,.28)');
+  sg.addColorStop(.25,'rgba(233,214,170,.28)');
   sg.addColorStop(1,'rgba(233,214,170,0)');
-  ctx.fillStyle = sg; ctx.fillRect(sunX-64,sunY-64,128,128);
+  ctx.fillStyle=sg; ctx.fillRect(sunX-64,sunY-64,128,128);
 
-  // parallax ridges (bottom-anchored, slight vertical coupling)
-  const baseY = viewH - VIEW_H;
-  for (const L of LAYERS){
-    const w = L.img.width;
-    let ox = (-cam.x * L.f) % w; if (ox > 0) ox -= w;
-    const oy = baseY + (cam.y - 300) * L.f * 0.35;
-    ctx.globalAlpha = L.alpha;
-    for (let x = ox; x < viewW; x += w) ctx.drawImage(L.img, x, oy);
-    ctx.globalAlpha = 1;
+  // zoom group: parallax + world
+  ctx.save();
+  ctx.translate(viewW/2,viewH/2); ctx.scale(cam.z,cam.z); ctx.translate(-viewW/2,-viewH/2);
+  const bleed=(viewW/cam.z-viewW)/2+8;
+
+  const baseY=viewH-VIEW_H;
+  for(const L of LAYERS){
+    const w=L.img.width;
+    let ox=(-cam.x*L.f)%w; if(ox>0)ox-=w;
+    const oy=baseY+(cam.y-300)*L.f*0.35;
+    ctx.globalAlpha=L.alpha;
+    for(let x=ox-bleed-w;x<viewW+bleed;x+=w) ctx.drawImage(L.img,x,oy);
+    ctx.fillStyle=L.col;
+    ctx.fillRect(-bleed,oy+VIEW_H-1,viewW+bleed*2,VIEW_H*2);
+    ctx.globalAlpha=1;
   }
 
-  // world space
   ctx.save();
-  ctx.translate(viewW/2 - cam.x, viewH*0.66 - cam.y);
-
+  ctx.translate(viewW/2-cam.x, viewH*0.66-cam.y);
   drawTerrain();
-  drawMarkers();
+  drawCanyonMist();
+  drawCamp();
+  drawBridges();
+  drawCairns();
   drawFigure();
   drawScarf();
-
+  ctx.restore();
   ctx.restore();
 
-  // vignette + pad + label (screen space)
-  ctx.drawImage(vigCache, 0,0, viewW, viewH);
+  drawIcons();
+  ctx.drawImage(vigCache,0,0,viewW,viewH);
+  drawBars();
   drawPad();
   drawLabel();
+  if(state.fade>0){
+    ctx.fillStyle=`rgba(6,8,13,${state.fade})`;
+    ctx.fillRect(0,0,viewW,viewH);
+  }
 }
 
 function drawTerrain(){
-  // main ground mass
-  ctx.beginPath();
-  ctx.moveTo(TERRAIN[0][0]-200, TERRAIN[0][1]);
-  for (const [x,y] of TERRAIN) ctx.lineTo(x,y);
-  ctx.lineTo(TERRAIN[TERRAIN.length-1][0]+300, TERRAIN[TERRAIN.length-1][1]);
-  ctx.lineTo(TERRAIN[TERRAIN.length-1][0]+300, 1400);
-  ctx.lineTo(TERRAIN[0][0]-200, 1400);
-  ctx.closePath();
-  ctx.fillStyle = PAL.ground; ctx.fill();
-  // lit top edge
-  ctx.beginPath();
-  ctx.moveTo(TERRAIN[0][0]-200, TERRAIN[0][1]);
-  for (const [x,y] of TERRAIN) ctx.lineTo(x,y);
-  ctx.strokeStyle = PAL.groundEdge; ctx.lineWidth = 2.5; ctx.stroke();
-}
-
-function drawMarkers(){
-  // trailhead cairn + end cairn — first environmental-story props
-  cairn(120, groundAt(120).y);
-  cairn(WORLD_END+20, groundAt(WORLD_END+20).y);
-  // km-style ticks every 1000 units (graybox orientation aid)
-  ctx.fillStyle = 'rgba(232,228,218,.18)';
-  for (let x=1000; x<WORLD_END; x+=1000){
-    const y = groundAt(x).y;
-    ctx.fillRect(x-1, y-14, 2, 14);
+  for(let si=0;si<SEGS.length;si++){
+    const s=SEGS[si];
+    const x0=s[0][0], y0=s[0][1], xn=s[s.length-1][0], yn=s[s.length-1][1];
+    // the high-line segment (D) gets a sheer left face — the climbing wall
+    const lTaper=(si===4)?0:-28, rTaper=(si===2)?0:28;
+    ctx.beginPath();
+    ctx.moveTo(x0+lTaper,1400);
+    ctx.lineTo(x0+lTaper,y0+((si===4)?0:320));
+    ctx.lineTo(x0,y0);
+    for(const [x,y] of s) ctx.lineTo(x,y);
+    ctx.lineTo(xn+rTaper,yn+((si===2)?0:320));
+    ctx.lineTo(xn+rTaper,1400);
+    ctx.closePath();
+    ctx.fillStyle=PAL.ground; ctx.fill();
+    // top edge
+    ctx.beginPath(); ctx.moveTo(x0,y0);
+    for(const [x,y] of s) ctx.lineTo(x,y);
+    ctx.strokeStyle=PAL.groundEdge; ctx.lineWidth=2.5; ctx.stroke();
+  }
+  // climbing-wall face detail: grip notches
+  ctx.strokeStyle='rgba(232,228,218,.20)'; ctx.lineWidth=1.5;
+  for(let y=WALL.yTop+16;y<WALL.yBot-6;y+=17){
+    ctx.beginPath();
+    ctx.moveTo(WALL.x-1,y); ctx.lineTo(WALL.x-7,y+3);
+    ctx.stroke();
   }
 }
-function cairn(x, y){
-  ctx.fillStyle = '#2d3441';
-  ctx.strokeStyle = 'rgba(232,228,218,.25)'; ctx.lineWidth = 1;
-  const stones = [[0,-4,9],[0,-11,7],[1,-17,5],[0,-21,3.4]];
-  for (const [ox,oy,r] of stones){
-    ctx.beginPath(); ctx.ellipse(x+ox, y+oy, r, r*0.72, 0, 0, Math.PI*2);
+function drawCanyonMist(){
+  const gaps=[[900,975,360],[2100,2650,300],[4600,5000,150]];
+  for(const [a,b,y] of gaps){
+    const gr=ctx.createLinearGradient(0,y+60,0,y+560);
+    gr.addColorStop(0,'rgba(141,148,164,0)');
+    gr.addColorStop(.55,'rgba(141,148,164,.22)');
+    gr.addColorStop(1,'rgba(20,24,33,.85)');
+    ctx.fillStyle=gr;
+    ctx.fillRect(a-30,y+60,(b-a)+60,520);
+  }
+}
+function drawBridges(){
+  for(const b of BRIDGES){
+    const P=b.pts;
+    // posts
+    ctx.strokeStyle=PAL.post; ctx.lineWidth=5; ctx.lineCap='round';
+    for(const px of [P[0],P[b.n]]){
+      ctx.beginPath(); ctx.moveTo(px.x,px.y+4); ctx.lineTo(px.x,px.y-30); ctx.stroke();
+    }
+    // hangers
+    ctx.strokeStyle='rgba(138,122,94,.7)'; ctx.lineWidth=1.2;
+    for(let i=1;i<b.n;i+=2){
+      ctx.beginPath(); ctx.moveTo(P[i].x,P[i].y); ctx.lineTo(P[i].x,P[i].y-22); ctx.stroke();
+    }
+    // handrail rope
+    ctx.strokeStyle=PAL.rope; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(P[0].x,P[0].y-28);
+    for(let i=1;i<=b.n;i++) ctx.lineTo(P[i].x,P[i].y-22-(i===b.n?6:0));
+    ctx.stroke();
+    // deck rope
+    ctx.lineWidth=2.6;
+    ctx.beginPath(); ctx.moveTo(P[0].x,P[0].y);
+    for(let i=1;i<=b.n;i++) ctx.lineTo(P[i].x,P[i].y);
+    ctx.stroke();
+    // planks
+    ctx.strokeStyle=PAL.plank; ctx.lineWidth=3.4;
+    for(let i=0;i<b.n;i++){
+      const mx=(P[i].x+P[i+1].x)/2, my=(P[i].y+P[i+1].y)/2;
+      const dx=(P[i+1].x-P[i].x), dy=(P[i+1].y-P[i].y);
+      const l=Math.hypot(dx,dy)||1;
+      ctx.beginPath();
+      ctx.moveTo(mx-dx/l*6,my-dy/l*6+1.5);
+      ctx.lineTo(mx+dx/l*6,my+dy/l*6+1.5);
+      ctx.stroke();
+    }
+  }
+}
+function drawCamp(){
+  const x=1502, y=groundAt(x).y;
+  // bedroll
+  ctx.fillStyle='#3b4150';
+  ctx.beginPath();
+  ctx.ellipse(x-26,y-4,16,4.5,0,0,Math.PI*2); ctx.fill();
+  // fire ring + logs
+  ctx.strokeStyle='#4a4034'; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x-7,y-2); ctx.lineTo(x+7,y-6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x-6,y-6); ctx.lineTo(x+8,y-2); ctx.stroke();
+  // still-warm ember glow (no flame)
+  const fl=.5+Math.sin(state.t*9)*.12+Math.sin(state.t*23)*.06;
+  const gr=ctx.createRadialGradient(x,y-5,1,x,y-5,22);
+  gr.addColorStop(0,`rgba(214,116,52,${.34*fl})`);
+  gr.addColorStop(1,'rgba(214,116,52,0)');
+  ctx.fillStyle=gr; ctx.fillRect(x-24,y-28,48,34);
+  // smoke wisps
+  for(const s of SMOKE){
+    const k=s.t/6;
+    const sx=x+Math.sin(s.t*1.7+k*8)*6*k + k*10;
+    const sy=y-6-k*66;
+    ctx.fillStyle=`rgba(200,204,214,${(1-k)*.16})`;
+    ctx.beginPath(); ctx.arc(sx,sy,2+k*7,0,Math.PI*2); ctx.fill();
+  }
+  // the red scrap, tied to a stick — the motif
+  ctx.strokeStyle='#4d4232'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x+30,y); ctx.lineTo(x+30,y-26); ctx.stroke();
+  ctx.strokeStyle=PAL.scarf; ctx.lineWidth=3; ctx.lineJoin='round';
+  ctx.beginPath(); ctx.moveTo(x+30,y-25);
+  for(let i=1;i<=4;i++){
+    ctx.lineTo(x+30+i*4, y-25+Math.sin(state.t*3.2+i*1.2)*2.2+i*0.7);
+  }
+  ctx.stroke();
+}
+function drawCairns(){
+  cairn(120,groundAt(120).y);
+  cairn(WORLD_END+20,groundAt(WORLD_END+20).y);
+}
+function cairn(x,y){
+  ctx.fillStyle='#2d3441';
+  ctx.strokeStyle='rgba(232,228,218,.25)'; ctx.lineWidth=1;
+  for(const [ox,oy,r] of [[0,-4,9],[0,-11,7],[1,-17,5],[0,-21,3.4]]){
+    ctx.beginPath(); ctx.ellipse(x+ox,y+oy,r,r*.72,0,0,Math.PI*2);
     ctx.fill(); ctx.stroke();
   }
 }
-
-/* procedural walker rig */
 function drawFigure(){
-  const p = player;
-  const stride = Math.min(1, Math.abs(p.vx)/RUN);
-  const bob = Math.sin(state.t*2.1) * (stride<0.05 ? 1.1 : 0.4)
-            + Math.abs(Math.sin(p.phase))* -1.6 * stride;
-  const lean = torsoLean();
-  const hipX = p.x, hipY = p.y - 30 + bob;
-  const shX  = p.x + lean*0.9, shY = p.y - 50 + bob;
-
-  ctx.strokeStyle = PAL.figure;
-  ctx.fillStyle   = PAL.figure;
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-
-  // legs (two-segment, opposite phases)
-  ctx.lineWidth = 4.2;
-  for (let i=0;i<2;i++){
-    const ph = p.phase + i*Math.PI;
-    const fx = p.x + Math.sin(ph)*13*stride*p.face;
-    const lift = Math.max(0, Math.cos(ph)) * 6 * stride;
-    const fy = groundAt(fx).y - lift;
-    const kx = (hipX+fx)/2 + p.face*(2.5+2.5*stride);
-    const ky = (hipY+fy)/2 - 1.5;
-    ctx.globalAlpha = i===0 ? 1 : 0.82;
+  const p=player;
+  ctx.strokeStyle=PAL.figure; ctx.fillStyle=PAL.figure;
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  if(p.mode==='climb'){ drawClimber(); return; }
+  const airborne=!p.grounded;
+  const stride=airborne?0.6:Math.min(1,Math.abs(p.vx)/RUN);
+  const bob=Math.sin(state.t*2.1)*(stride<.05?1.1:.4)
+          +Math.abs(Math.sin(p.phase))*-1.6*stride;
+  const lean=torsoLean()+(airborne?p.face*4:0);
+  const hipX=p.x, hipY=p.y-30+bob;
+  const shX=p.x+lean*.9, shY=p.y-50+bob;
+  ctx.lineWidth=4.2;
+  for(let i=0;i<2;i++){
+    const ph=p.phase+i*Math.PI;
+    let fx,fy;
+    if(airborne){
+      fx=p.x+(i?-6:9)*p.face; fy=p.y-8-(i?0:5);
+    } else {
+      fx=p.x+Math.sin(ph)*13*stride*p.face;
+      const lift=Math.max(0,Math.cos(ph))*6*stride;
+      const g=groundAt(fx);
+      fy=(g?g.y:p.y)-lift;
+    }
+    const kx=(hipX+fx)/2+p.face*(2.5+2.5*stride), ky=(hipY+fy)/2-1.5;
+    ctx.globalAlpha=i===0?1:.82;
     ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(kx,ky); ctx.lineTo(fx,fy); ctx.stroke();
   }
-  ctx.globalAlpha = 1;
-
-  // torso
-  ctx.lineWidth = 7.5;
+  ctx.globalAlpha=1;
+  ctx.lineWidth=7.5;
   ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(shX,shY); ctx.stroke();
-
-  // arms (counter-swing)
-  ctx.lineWidth = 3.6;
-  for (let i=0;i<2;i++){
-    const ph = p.phase + i*Math.PI;
-    const ax = shX + Math.sin(ph+Math.PI)*9*stride*p.face + (stride<0.05 ? p.face*1.5 : 0);
-    const ay = shY + 16 + Math.max(0,Math.sin(ph))*1.5;
-    const ex = (shX+ax)/2 - p.face*1.5, ey = (shY+ay)/2 + 1;
-    ctx.globalAlpha = i===0 ? 1 : 0.82;
+  ctx.lineWidth=3.6;
+  for(let i=0;i<2;i++){
+    const ph=p.phase+i*Math.PI;
+    const ax=shX+Math.sin(ph+Math.PI)*9*stride*p.face+(airborne?p.face*7:0);
+    const ay=shY+16-(airborne?6:0)+Math.max(0,Math.sin(ph))*1.5;
+    const ex=(shX+ax)/2-p.face*1.5, ey=(shY+ay)/2+1;
+    ctx.globalAlpha=i===0?1:.82;
     ctx.beginPath(); ctx.moveTo(shX,shY+2); ctx.lineTo(ex,ey); ctx.lineTo(ax,ay); ctx.stroke();
   }
-  ctx.globalAlpha = 1;
-
-  // head + hood
-  const hx = shX + p.face*1.5 + lean*0.25, hy = shY - 8.5;
-  ctx.beginPath(); ctx.arc(hx, hy, 5.6, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath();
-  ctx.arc(hx - p.face*1.2, hy - 0.5, 6.6, Math.PI*0.5, Math.PI*1.5, p.face>0);
-  ctx.fill();
+  ctx.globalAlpha=1;
+  const hx=shX+p.face*1.5+lean*.25, hy=shY-8.5;
+  ctx.beginPath(); ctx.arc(hx,hy,5.6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx-p.face*1.2,hy-.5,6.6,Math.PI*.5,Math.PI*1.5,p.face>0); ctx.fill();
+}
+function drawClimber(){
+  const p=player, wx=WALL.x;
+  const hipX=p.x, hipY=p.y-28, shX=p.x+2, shY=p.y-50;
+  // legs braced on the wall
+  ctx.lineWidth=4.2;
+  for(let i=0;i<2;i++){
+    const ph=p.phase+i*Math.PI;
+    const fy=p.y-4+Math.sin(ph)*9;
+    ctx.globalAlpha=i===0?1:.82;
+    ctx.beginPath(); ctx.moveTo(hipX,hipY);
+    ctx.lineTo(hipX+3,(hipY+fy)/2); ctx.lineTo(wx-2,fy); ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  ctx.lineWidth=7.5;
+  ctx.beginPath(); ctx.moveTo(hipX,hipY); ctx.lineTo(shX,shY); ctx.stroke();
+  // arms reaching to holds
+  ctx.lineWidth=3.6;
+  for(let i=0;i<2;i++){
+    const ph=p.phase+i*Math.PI;
+    const hy2=p.y-58+Math.sin(ph)*8;
+    ctx.globalAlpha=i===0?1:.82;
+    ctx.beginPath(); ctx.moveTo(shX,shY+2);
+    ctx.lineTo((shX+wx)/2,(shY+hy2)/2-2); ctx.lineTo(wx-1,hy2); ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  const hx=shX+3, hy=shY-8;
+  ctx.beginPath(); ctx.arc(hx,hy,5.6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx-1.2,hy-.5,6.6,Math.PI*.5,Math.PI*1.5,true); ctx.fill();
 }
 function drawScarf(){
-  ctx.strokeStyle = PAL.scarf;
-  ctx.lineWidth = 3.4; ctx.lineCap='round'; ctx.lineJoin='round';
-  ctx.beginPath();
-  ctx.moveTo(scarf[0].x, scarf[0].y);
-  for (let i=1;i<SCARF_N;i++) ctx.lineTo(scarf[i].x, scarf[i].y);
+  ctx.strokeStyle=PAL.scarf; ctx.lineWidth=3.4;
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.beginPath(); ctx.moveTo(scarf[0].x,scarf[0].y);
+  for(let i=1;i<SCARF_N;i++) ctx.lineTo(scarf[i].x,scarf[i].y);
   ctx.stroke();
 }
 
-/* pad + HUD */
+/* ---------- icons render ---------- */
+function drawIcons(){
+  if(!state.begun||state.paused||cine.on||state.ended) return;
+  const R=30*dpr/scale;      // ~30 css px radius (>=60px target)
+  for(const ic of activeIcons()){
+    const p=iconScreen(ic);
+    const pulse=1+Math.sin(state.t*3)*0.03;
+    ctx.save();
+    ctx.translate(p.x,p.y); ctx.scale(pulse,pulse);
+    ctx.fillStyle='rgba(14,17,24,.62)';
+    ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(232,228,218,.8)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle='#e8e4da'; ctx.fillStyle='#e8e4da';
+    ctx.lineWidth=2.6; ctx.lineCap='round'; ctx.lineJoin='round';
+    const s=R*0.44;
+    if(ic.glyph==='jump'){
+      ctx.beginPath();
+      ctx.moveTo(0,s*0.9); ctx.lineTo(0,-s*0.8);
+      ctx.moveTo(-s*0.62,-s*0.1); ctx.lineTo(0,-s*0.8); ctx.lineTo(s*0.62,-s*0.1);
+      ctx.stroke();
+    } else if(ic.glyph==='climb'){
+      ctx.beginPath();
+      ctx.moveTo(-s*0.5,-s*0.75); ctx.lineTo(-s*0.5,s*0.9);
+      ctx.moveTo( s*0.5,-s*0.75); ctx.lineTo( s*0.5,s*0.9);
+      for(const yy of [-s*0.45,0.05*s,s*0.55]){
+        ctx.moveTo(-s*0.5,yy); ctx.lineTo(s*0.5,yy);
+      }
+      ctx.stroke();
+    } else if(ic.glyph==='eye'){
+      ctx.beginPath();
+      ctx.moveTo(-s,0);
+      ctx.quadraticCurveTo(0,-s*1.05,s,0);
+      ctx.quadraticCurveTo(0,s*1.05,-s,0);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,0,s*0.3,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+function drawBars(){
+  if(cine.bar<=0) return;
+  const h=viewH*0.085*cine.bar;
+  ctx.fillStyle='#05070c';
+  ctx.fillRect(0,0,viewW,h);
+  ctx.fillRect(0,viewH-h,viewW,h);
+}
 function drawPad(){
-  const s = 1/ (scale/dpr);            // css px -> view units
-  if (pad.id !== null){
-    const ox = pad.ox * dpr / scale, oy = pad.oy * dpr / scale;
-    const R  = pad.R  * dpr / scale;
-    ctx.strokeStyle = PAL.pad + '.35)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(ox, oy, R, 0, Math.PI*2); ctx.stroke();
-    ctx.fillStyle = PAL.pad + '.5)';
+  if(pad.id!==null){
+    const ox=pad.ox*dpr/scale, oy=pad.oy*dpr/scale, R=pad.R*dpr/scale;
+    ctx.strokeStyle=PAL.pad+'.35)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(ox,oy,R,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle=PAL.pad+'.5)';
     ctx.beginPath();
-    ctx.arc(ox + pad.dx*dpr/scale, oy + pad.dy*dpr/scale, R*0.34, 0, Math.PI*2);
+    ctx.arc(ox+pad.dx*dpr/scale,oy+pad.dy*dpr/scale,R*.34,0,Math.PI*2);
     ctx.fill();
-  } else if (state.begun && !state.paused){
-    // faint hint ring in the default zone
-    const ox = cssW*0.16*dpr/scale, oy = cssH*0.72*dpr/scale;
-    ctx.strokeStyle = PAL.pad + '.10)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(ox, oy, pad.R*dpr/scale, 0, Math.PI*2); ctx.stroke();
+  } else if(state.begun&&!state.paused&&!cine.on){
+    const ox=cssW*0.16*dpr/scale, oy=cssH*0.72*dpr/scale;
+    ctx.strokeStyle=PAL.pad+'.10)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(ox,oy,pad.R*dpr/scale,0,Math.PI*2); ctx.stroke();
   }
 }
 function drawLabel(){
-  ctx.fillStyle = 'rgba(232,228,218,.30)';
-  ctx.font = '10px ui-monospace, Menlo, monospace';
-  ctx.textBaseline = 'top';
-  ctx.fillText('HIGHLINE · P1 ENGINE CORE', 12, 10 + (viewH - cssH*dpr/scale)*0 + 0);
+  ctx.fillStyle='rgba(232,228,218,.30)';
+  ctx.font='10px ui-monospace, Menlo, monospace';
+  ctx.textBaseline='top';
+  ctx.fillText('HIGHLINE · P2 BRIDGES & ICONS',12,10);
 }
 
 /* ---------- loop ---------- */
-let last = performance.now(), acc = 0;
+let last=performance.now(), acc=0;
 function frame(now){
   requestAnimationFrame(frame);
-  const ft = Math.min(0.1, (now - last)/1000);
-  last = now;
-  const portrait = matchMedia('(orientation: portrait)').matches;
-  if (!state.begun || state.paused || state.ended || portrait){ render(); return; }
-  acc += ft;
-  while (acc >= STEP){ update(STEP); acc -= STEP; }
+  const ft=Math.min(0.1,(now-last)/1000);
+  last=now;
+  const portrait=matchMedia('(orientation: portrait)').matches;
+  if(!state.begun||state.paused||state.ended||portrait){ render(); return; }
+  acc+=ft;
+  while(acc>=STEP){ update(STEP); acc-=STEP; }
   render();
 }
 
-/* ---------- ui wiring ---------- */
-const beginEl  = document.getElementById('begin');
-const pausedEl = document.getElementById('paused');
-const pauseBtn = document.getElementById('pauseBtn');
-
-beginEl.addEventListener('pointerup', ()=>{
-  if (state.begun) return;
-  state.begun = true;
+/* ---------- ui ---------- */
+const beginEl=document.getElementById('begin');
+const pausedEl=document.getElementById('paused');
+const pauseBtn=document.getElementById('pauseBtn');
+beginEl.addEventListener('pointerup',()=>{
+  if(state.begun) return;
+  state.begun=true;
   beginEl.classList.add('hidden');
   pauseBtn.classList.remove('hidden');
   document.documentElement.requestFullscreen?.().then(()=>{
@@ -557,16 +890,16 @@ beginEl.addEventListener('pointerup', ()=>{
   }).catch(()=>{});
 });
 function togglePause(){
-  if (!state.begun || state.ended) return;
-  state.paused = !state.paused;
-  pausedEl.classList.toggle('hidden', !state.paused);
+  if(!state.begun||state.ended) return;
+  state.paused=!state.paused;
+  pausedEl.classList.toggle('hidden',!state.paused);
 }
-pauseBtn.addEventListener('click', togglePause);
-document.getElementById('resumeBtn').addEventListener('click', togglePause);
-document.getElementById('restartBtn').addEventListener('click', ()=>{
-  resetChapter(); state.paused = false; pausedEl.classList.add('hidden');
+pauseBtn.addEventListener('click',togglePause);
+document.getElementById('resumeBtn').addEventListener('click',togglePause);
+document.getElementById('restartBtn').addEventListener('click',()=>{
+  resetChapter(); state.paused=false; pausedEl.classList.add('hidden');
 });
-document.getElementById('againBtn').addEventListener('click', resetChapter);
+document.getElementById('againBtn').addEventListener('click',resetChapter);
 
 /* ---------- boot ---------- */
 resize();
