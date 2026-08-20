@@ -53,7 +53,7 @@
 
 <div id="begin" class="overlay">
   <h1>HIGHLINE</h1>
-  <div class="sub">Acts I &amp; II · The Foothills &amp; The Canyons</div>
+  <div class="sub">Acts I–III · To the Summit</div>
   <div class="tap" id="tapLabel">TAP TO BEGIN</div>
   <button class="card-btn hidden" id="newBtn" style="margin-top:30px;">NEW JOURNEY</button>
   <div class="hint">pad: move · tap icons to act &nbsp;·&nbsp; keys: ←/→ move, ↑/↓ climb, space = action</div>
@@ -72,7 +72,7 @@
 
 <div id="endCard" class="overlay hidden">
   <div class="stack">
-    <div class="sub" style="margin-bottom:10px;">ACTS I &amp; II COMPLETE</div>
+    <div class="sub" style="margin-bottom:10px;">ACTS I – III · COMPLETE</div>
     <h1 style="font-size:34px;letter-spacing:.4em;text-indent:.4em;">HIGHLINE</h1>
     <div class="sub" id="memline" style="margin-top:12px;"></div>
     <canvas id="pathCvs" width="520" height="150" style="max-width:86vw;margin-top:18px;opacity:.92;"></canvas>
@@ -117,7 +117,7 @@ const PAL={
 const cvs=document.getElementById('game');
 const ctx=cvs.getContext('2d');
 let dpr=1, scale=1, viewW=960, viewH=VIEW_H, cssW=0, cssH=0;
-let skyWarm=null, skyCold=null, vigCache=null;
+let skyWarm=null, skyCold=null, skyGold=null, vigCache=null;
 
 function resize(){
   const vv=window.visualViewport;
@@ -145,12 +145,15 @@ function buildSky(){
   }
   skyWarm=mk(PAL.skyTop,PAL.skyMid,PAL.skyLow,PAL.horizon);
   skyCold=mk('#0f141f','#2b3446','#6d7689','#a9b2c3');
+  skyGold=mk('#2a2438','#7a5a4a','#caa06a','#f2d9a4');
 }
 function drawSky(){
   const ax=state.begun?player.x:2360;
   const k=Math.max(0,Math.min(1,(ax-2600)/2200));
   ctx.drawImage(skyWarm,0,0,viewW,viewH);
   if(k>0){ ctx.globalAlpha=k; ctx.drawImage(skyCold,0,0,viewW,viewH); ctx.globalAlpha=1; }
+  const k2=Math.max(0,Math.min(1,(ax-17300)/900));
+  if(k2>0){ ctx.globalAlpha=k2; ctx.drawImage(skyGold,0,0,viewW,viewH); ctx.globalAlpha=1; }
 }
 function buildVignette(){
   vigCache=document.createElement('canvas'); vigCache.width=512; vigCache.height=288;
@@ -190,10 +193,19 @@ const SEGS=[
   [[10200,110],[10420,102],[10650,112],[10850,96],[11000,95]],
   // (canyon 5: windy crossing, 11000..11480)
   // J — the far ascent, to the second light
-  [[11480,95],[11700,80],[11950,88],[12150,60],[12400,44],[12660,32],[12980,32]]
+  [[11480,95],[11700,80],[11950,88],[12150,60],[12400,44],[12660,32],[13040,30]],
+  // ============ ACT III · THE SUMMIT ============
+  // (gap: jump, 13040..13112)
+  // K — above the treeline; the whiteout field
+  [[13112,36],[13350,10],[13600,-8],[13850,-32],[14150,-44],[14500,-56],[14900,-72],[15200,-64],[15500,-88]],
+  // (canyon 6: windy crossing, 15500..15980; hidden alcove below the near rim)
+  // M — the shoulder; the avalanche passes below
+  [[15980,-90],[16200,-104],[16450,-96],[16700,-124],[17000,-150],[17300,-196],[17600,-260]],
+  // O — the crest, to the summit
+  [[17600,-360],[17850,-388],[18100,-402],[18310,-416],[18600,-416]]
 ];
 const WALL={x:3400, yTop:176, yBot:282};
-const WALLS=[WALL,{x:10200,yTop:110,yBot:200}];
+const WALLS=[WALL,{x:10200,yTop:110,yBot:200},{x:17600,yTop:-360,yBot:-260}];
 
 function segAt(x){
   for(const s of SEGS) if(x>=s[0][0] && x<=s[s.length-1][0]) return s;
@@ -273,9 +285,11 @@ function bridgeSurface(b,x){
   return null;
 }
 const BRIDGES=[ makeBridge(2100,2650,34,26), makeBridge(4600,5000,30,20),
-  makeBridge(7300,8050,55,34), makeBridge(8900,9350,26,22), makeBridge(11000,11480,30,22) ];
+  makeBridge(7300,8050,55,34), makeBridge(8900,9350,26,22), makeBridge(11000,11480,30,22),
+  makeBridge(15500,15980,32,22) ];
 BRIDGES[3].holes=[[6,7],[12,13],[17,18]];
 BRIDGES[4].windy=true;
+BRIDGES[5].windy=true;
 
 /* ---------- weather state machine ---------- */
 const WX={wind:.25,rain:0,snow:0,fog:.05,storm:0,gust:0,gustT:0,nextGust:5,gustLen:0,gustAmp:0,dir:1};
@@ -302,7 +316,14 @@ function wxTarget(x){
     [11000,.85,.30,0 ,.30,0],
     [11480,.60,0 ,.15,.20,0],
     [12300,.40,0 ,.45,.12,0],
-    [13000,.30,0 ,.60,.10,0]
+    [13000,.35,0 ,.60,.10,0],
+    [13112,.45,0 ,.55,.15,0],
+    [14150,.50,0 ,1.0,.35,0],
+    [15450,.50,0 ,.60,.20,0],
+    [15980,.78,0 ,.40,.20,0],
+    [16800,.50,0 ,.40,.12,0],
+    [17600,.28,0 ,.22,.06,0],
+    [18600,.18,0 ,.12,.04,0]
   ];
   for(let i=1;i<Z.length;i++){
     if(x<=Z[i][0]){
@@ -543,7 +564,9 @@ const PEEKS=[
   {trig:2030,done:false,pts:[{x:2390,y:305,z:.78,dur:1.7,hold:1.3}]},
   {trig:3444,done:false,pts:[{x:4340,y:158,z:.82,dur:1.9,hold:1.3}]},
   {trig:6430,done:false,pts:[{x:7675,y:275,z:.60,dur:2.0,hold:1.4}]},
-  {trig:8770,done:false,pts:[{x:9120,y:300,z:.80,dur:1.6,hold:1.3}]}
+  {trig:8770,done:false,pts:[{x:9120,y:300,z:.80,dur:1.6,hold:1.3}]},
+  {trig:13170,done:false,pts:[{x:14650,y:-50,z:.80,dur:1.8,hold:1.3}]},
+  {trig:16860,done:false,pts:[{x:18260,y:-400,z:.72,dur:2.0,hold:1.5}]}
 ];
 function startTour(pts,label){
   TOUR.on=true; TOUR.pts=pts; TOUR.i=0; TOUR.t=0; TOUR.et=0;
@@ -583,26 +606,32 @@ const PATH=[]; let PATHT=0;
 function endsUpdate(dt){
   ENDS.t+=dt;
   cine.bar=Math.min(1,cine.bar+dt*1.6);
-  if(player.x<12704){
+  if(player.x<18288){
     player.vx=56; player.face=1;
     player.x+=56*dt;
     const g=groundAt(player.x,player.y); if(g) player.y=g.y;
     player.phase+=56*dt*0.085;
   } else player.vx=0;
-  const gy=groundAt(12706).y;
-  cam.x+=(12712-cam.x)*Math.min(1,dt*1.6);
-  cam.y+=((gy-26)-cam.y)*Math.min(1,dt*1.6);
-  cam.z+=(1.45-cam.z)*Math.min(1,dt*1.1);
-  if(ENDS.t>6.2){
-    state.fade=Math.min(1,state.fade+dt*.55);
+  if(ENDS.t<4.4){
+    const gy=groundAt(18310).y;
+    cam.x+=(18306-cam.x)*Math.min(1,dt*1.6);
+    cam.y+=((gy-28)-cam.y)*Math.min(1,dt*1.6);
+    cam.z+=(1.35-cam.z)*Math.min(1,dt*1.1);
+  } else {
+    cam.x+=(17950-cam.x)*Math.min(1,dt*0.7);
+    cam.y+=((-300)-cam.y)*Math.min(1,dt*0.7);
+    cam.z+=(0.55-cam.z)*Math.min(1,dt*0.6);
+  }
+  if(ENDS.t>9.5){
+    state.fade=Math.min(1,state.fade+dt*.5);
     if(state.fade>=1) finishEnd();
   }
 }
 function finishEnd(){
   state.ended=true; state.fade=0; state.fadeDir=0;
   saveGame();
-  const mc=(MEM.found?1:0)+(MEM2.found?1:0);
-  document.getElementById('memline').textContent='MEMORIES '+'◆'.repeat(mc)+'◇'.repeat(2-mc)+'  '+mc+'/2';
+  const mc=(MEM.found?1:0)+(MEM2.found?1:0)+(MEM3.found?1:0);
+  document.getElementById('memline').textContent='MEMORIES '+'◆'.repeat(mc)+'◇'.repeat(3-mc)+'  '+mc+'/3';
   drawPathTrace();
   document.getElementById('endCard').classList.remove('hidden');
 }
@@ -611,7 +640,7 @@ function drawPathTrace(){
   if(!c||!c.getContext) return;
   const g=c.getContext('2d'), W=c.width, H=c.height;
   g.clearRect(0,0,W,H);
-  const X=x=>x/12980*(W-16)+8, Y=y=>(y-20)/540*(H-14)+7;
+  const X=x=>x/18600*(W-16)+8, Y=y=>(y+440)/980*(H-14)+7;
   g.strokeStyle='#3a4253'; g.lineWidth=1.5; g.lineJoin='round';
   for(const s of SEGS){
     g.beginPath();
@@ -634,8 +663,10 @@ function drawPathTrace(){
   g.fillStyle='#e8c46e';
   if(MEM.found){ g.beginPath(); g.arc(X(2712),Y(470),2.6,0,6.283); g.fill(); }
   if(MEM2.found){ g.beginPath(); g.arc(X(8830),Y(520),2.6,0,6.283); g.fill(); }
+  if(MEM3.found){ g.beginPath(); g.arc(X(15422),Y(150),2.6,0,6.283); g.fill(); }
   g.beginPath(); g.arc(X(6046),Y(94),2.4,0,6.283); g.fill();
   g.beginPath(); g.arc(X(12706),Y(6),2.4,0,6.283); g.fill();
+  g.beginPath(); g.arc(X(18310),Y(-410),2.8,0,6.283); g.fill();
 }
 function drawShelter(){
  for(const x of [6046,12706]){
@@ -722,8 +753,114 @@ function drawHopIcon(){
   ctx.restore();
 }
 
+/* ---------- whiteout event ---------- */
+const WOUT={a:0};
+const WAYL=[14500,14900,15300];
+function woutUpdate(dt){
+  const x=player.x;
+  let t=0;
+  if(x>14150&&x<15450){
+    const inl=Math.min(1,(x-14150)/150), outl=Math.min(1,(15450-x)/150);
+    t=.92*Math.min(inl,outl);
+  }
+  WOUT.a+=(t-WOUT.a)*Math.min(1,dt*.9);
+}
+function drawWayposts(){
+  for(const x of WAYL){
+    if(Math.abs(x-cam.x)>viewW/cam.z*0.7+80) continue;
+    const g=groundAt(x); if(!g) continue; const y=g.y;
+    ctx.strokeStyle='#4d4232'; ctx.lineWidth=2.4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y-24); ctx.lineTo(x+6,y-26); ctx.stroke();
+    const gl=.6+Math.sin(state.t*7+x)*.1;
+    ctx.fillStyle='rgba(246,214,140,'+(.8*gl)+')';
+    ctx.fillRect(x+4,y-24,4,5.5);
+  }
+}
+function drawWhiteout(){
+  if(WOUT.a<=0.01) return;
+  const p=w2s(player.x,player.y-30);
+  const g=ctx.createRadialGradient(p.x,p.y,55,p.x,p.y,175);
+  g.addColorStop(0,'rgba(226,231,240,0)');
+  g.addColorStop(1,'rgba(226,231,240,'+WOUT.a+')');
+  ctx.fillStyle=g; ctx.fillRect(0,0,viewW,viewH);
+  for(const x of WAYL){
+    const gy=groundAt(x); if(!gy) continue;
+    const q=w2s(x,gy.y-22);
+    if(q.x<-40||q.x>viewW+40) continue;
+    const gl=.6+Math.sin(state.t*7+x)*.1;
+    const gr=ctx.createRadialGradient(q.x,q.y,2,q.x,q.y,60);
+    gr.addColorStop(0,'rgba(246,214,140,'+(.75*gl*WOUT.a)+')');
+    gr.addColorStop(1,'rgba(246,214,140,0)');
+    ctx.fillStyle=gr; ctx.fillRect(q.x-62,q.y-62,124,124);
+  }
+}
+
+/* ---------- avalanche brush (cinematic, no fail) ---------- */
+const AVA={done:false,on:false,t:0};
+function avaUpdate(dt){
+  if(!AVA.on) return;
+  AVA.t+=dt;
+  state.shake=Math.max(state.shake, AVA.t<5?.55:Math.max(0,.55*(1-(AVA.t-5)/2)));
+  if(AVA.t<5.5) WX.gust=Math.max(WX.gust,.85);
+  if(AVA.t>7.5) AVA.on=false;
+}
+function drawAva(){
+  if(!AVA.on) return;
+  const front=15380+AVA.t*300;
+  for(let k=0;k<7;k++){
+    const bx=front-k*110, by=40+Math.sin(AVA.t*3+k)*18+k*8;
+    const r=70+k*16+Math.sin(AVA.t*5+k*2)*8;
+    const gr=ctx.createRadialGradient(bx,by,r*.2,bx,by,r);
+    gr.addColorStop(0,'rgba(226,231,240,.55)');
+    gr.addColorStop(1,'rgba(226,231,240,0)');
+    ctx.fillStyle=gr; ctx.fillRect(bx-r,by-r,r*2,r*2);
+  }
+}
+
+/* ---------- the summit: the traveler, the lantern, the dawn ---------- */
+function drawSummit(){
+  const x=18310, g0=groundAt(x); if(!g0) return;
+  if(Math.abs(x-cam.x)>viewW/cam.z*0.85+220) return;
+  const y=g0.y;
+  cairn(x-26,y);
+  const pulse=.75+Math.sin(state.t*1.5)*.15;
+  const lx=x+14, ly=y-6;
+  const gr=ctx.createRadialGradient(lx,ly,1,lx,ly,80);
+  gr.addColorStop(0,'rgba(244,208,124,'+(.55*pulse)+')');
+  gr.addColorStop(.4,'rgba(244,208,124,'+(.16*pulse)+')');
+  gr.addColorStop(1,'rgba(244,208,124,0)');
+  ctx.fillStyle=gr; ctx.fillRect(lx-82,ly-82,164,164);
+  ctx.fillStyle='rgba(248,222,150,'+(.9*pulse)+')';
+  ctx.fillRect(lx-2.2,ly-6,4.4,6);
+  ctx.strokeStyle='#3a3327'; ctx.lineWidth=1.4;
+  ctx.strokeRect(lx-2.8,ly-6.8,5.6,7.4);
+  // the traveler — standing, facing the dawn
+  const bob=Math.sin(state.t*1.9)*1.0;
+  const tx=x, hipY=y-30+bob, shY=y-50+bob;
+  ctx.strokeStyle=PAL.figure; ctx.fillStyle=PAL.figure;
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.lineWidth=4.2;
+  ctx.beginPath(); ctx.moveTo(tx,hipY); ctx.lineTo(tx-2,y-12); ctx.lineTo(tx-3,y); ctx.stroke();
+  ctx.globalAlpha=.82;
+  ctx.beginPath(); ctx.moveTo(tx,hipY); ctx.lineTo(tx+3,y-11); ctx.lineTo(tx+4,y); ctx.stroke();
+  ctx.globalAlpha=1;
+  ctx.lineWidth=7.5;
+  ctx.beginPath(); ctx.moveTo(tx,hipY); ctx.lineTo(tx+1,shY); ctx.stroke();
+  ctx.lineWidth=3.6;
+  ctx.beginPath(); ctx.moveTo(tx+1,shY+2); ctx.lineTo(tx+3,y-30); ctx.stroke();
+  const hx=tx+2, hy=shY-8.5;
+  ctx.beginPath(); ctx.arc(hx,hy,5.6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx-1.2,hy-.5,6.6,Math.PI*.5,Math.PI*1.5,true); ctx.fill();
+  ctx.strokeStyle=PAL.scarf; ctx.lineWidth=2.6;
+  ctx.beginPath(); ctx.moveTo(tx+1,shY-2);
+  for(let i=1;i<=4;i++)
+    ctx.lineTo(tx+1-i*4.0, shY-2+Math.sin(state.t*3.1+i*1.3)*2.4+i*0.7);
+  ctx.stroke();
+}
+
 /* ---------- act transition + traveler's trace ---------- */
 const ACTX={done:false};
+const ACTX2={done:false};
 function drawTrace(){
   const x=8300;
   if(Math.abs(x-cam.x)>viewW/cam.z*0.7+80) return;
@@ -974,7 +1111,9 @@ const MEM={found:false};
 const MEM2={found:false};
 LEDGE.obj={x:2712,type:'lantern'}; LEDGE.mem=MEM;
 const LEDGE2={x0:8806,x1:8894,y:520,ropeX:8890,topY:300,obj:{x:8830,type:'bird'},mem:MEM2};
-const LEDGES=[LEDGE,LEDGE2];
+const MEM3={found:false};
+const LEDGE3={x0:15398,x1:15486,y:150,ropeX:15482,topY:-88,obj:{x:15422,type:'flute'},mem:MEM3};
+const LEDGES=[LEDGE,LEDGE2,LEDGE3];
 function startRappel(L,fromLedge){
   player.ledge=L||LEDGES[0];
   player.mode='rappel'; player.vx=0;
@@ -1002,7 +1141,8 @@ function inspectMemory(L){
   cine.onMid=()=>{
     L.mem.found=true; saveGame();
     if(L.obj.type==='lantern'){ tone(220,3.4,.10); tone(330,3.4,.07); }
-    else { tone(262,3.4,.10); tone(392,3.4,.07); }
+    else if(L.obj.type==='bird'){ tone(262,3.4,.10); tone(392,3.4,.07); }
+    else { tone(294,3.4,.10); tone(440,3.4,.07); }
   };
   cine.onEnd=null;
 }
@@ -1042,7 +1182,7 @@ function drawAlcove(){
       ctx.fillRect(lx+3,ly-16,4.4,6);
       ctx.strokeStyle='#3a3327'; ctx.lineWidth=1.4;
       ctx.strokeRect(lx+2.4,ly-16.8,5.6,7.4);
-    } else {
+    } else if(L.obj.type==='bird'){
       // the carved bird, set on a flat stone
       ctx.fillStyle='#2f3642';
       ctx.beginPath(); ctx.ellipse(lx,ly-2,8,3,0,0,Math.PI*2); ctx.fill();
@@ -1058,6 +1198,18 @@ function drawAlcove(){
       ctx.moveTo(lx-5,ly-6);
       ctx.lineTo(lx-8,ly-4);
       ctx.stroke();
+    } else {
+      // a wooden flute on a folded cloth
+      ctx.fillStyle='#39404f';
+      ctx.beginPath(); ctx.ellipse(lx,ly-2,9,3,0,0,Math.PI*2); ctx.fill();
+      const gr2=ctx.createRadialGradient(lx,ly-8,1,lx,ly-8,L.mem.found?24:16);
+      gr2.addColorStop(0,'rgba(226,190,150,'+(.4*gl)+')');
+      gr2.addColorStop(1,'rgba(226,190,150,0)');
+      ctx.fillStyle=gr2; ctx.fillRect(lx-24,ly-32,48,34);
+      ctx.strokeStyle='#7a6247'; ctx.lineWidth=3; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(lx-8,ly-6); ctx.lineTo(lx+9,ly-9); ctx.stroke();
+      ctx.fillStyle='#2a2420';
+      for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(lx-2+i*3.4,ly-7-i*0.5,0.8,0,6.283); ctx.fill(); }
     }
   }
 }
@@ -1109,7 +1261,7 @@ function drawClouds(bleed){
   }
 }
 const BIRDS=[{cx:2340,cy:120,r:80,sp:.33,ph:0},{cx:4780,cy:-30,r:95,sp:.27,ph:2.1},{cx:1500,cy:170,r:60,sp:.4,ph:4},
-  {cx:7675,cy:160,r:110,sp:.24,ph:1.2},{cx:11240,cy:10,r:85,sp:.3,ph:3.3}];
+  {cx:7675,cy:160,r:110,sp:.24,ph:1.2},{cx:11240,cy:10,r:85,sp:.3,ph:3.3},{cx:15740,cy:-210,r:100,sp:.26,ph:5}];
 function drawBirds(){
   ctx.strokeStyle='rgba(22,27,36,.8)'; ctx.lineWidth=1.4; ctx.lineCap='round';
   for(const b of BIRDS){
@@ -1128,7 +1280,7 @@ for(const si of [0,1,2,5,6,7]){
   const s=SEGS[si];
   for(let x=s[0][0]+24;x<s[s.length-1][0]-16;x+=47+((x*13)%23)) GRASS.push(x);
 }
-const BOULDERS=[350,1240,2860,4300,5430,6720,8480,9920,11260,12480];
+const BOULDERS=[350,1240,2860,4300,5430,6720,8480,9920,11260,12480,13650,16350,17150];
 function drawDetails(){
   const w=windNow();
   const vis=viewW/cam.z*0.62+90;
@@ -1153,7 +1305,7 @@ function drawDetails(){
     ctx.beginPath(); ctx.arc(x-1,g.y-r*.55,r*.7,Math.PI*1.05,Math.PI*1.8); ctx.stroke();
   }
   ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=2;
-  for(const [ex,dir,ty] of [[900,-1,360],[975,1,352],[2100,-1,298],[2650,1,296],[4600,-1,148],[5000,1,150],[6300,-1,124],[6372,1,130],[7300,-1,262],[8050,1,268],[8900,-1,300],[9350,1,302],[11000,-1,95],[11480,1,95]]){
+  for(const [ex,dir,ty] of [[900,-1,360],[975,1,352],[2100,-1,298],[2650,1,296],[4600,-1,148],[5000,1,150],[6300,-1,124],[6372,1,130],[7300,-1,262],[8050,1,268],[8900,-1,300],[9350,1,302],[11000,-1,95],[11480,1,95],[13040,-1,30],[13112,1,36],[15500,-1,-88],[15980,1,-90]]){
     for(let i=1;i<=4;i++){
       const y=ty+34*i+((ex*i)%17);
       ctx.beginPath();
@@ -1175,10 +1327,11 @@ function drawDetails(){
 
 /* ---------- campfire checkpoints + save ---------- */
 const FIRES=[{x:1060,lit:false},{x:2720,lit:false},{x:4160,lit:false},{x:5150,lit:false},
-  {x:6600,lit:false},{x:8560,lit:false},{x:10350,lit:false},{x:11640,lit:false},{x:12380,lit:false}];
+  {x:6600,lit:false},{x:8560,lit:false},{x:10350,lit:false},{x:11640,lit:false},{x:12380,lit:false},
+  {x:13300,lit:false},{x:15420,lit:false},{x:16900,lit:false},{x:17700,lit:false}];
 function saveGame(){
   try{ localStorage.setItem('highline_save',
-    JSON.stringify({cp:player.lastCp,fires:FIRES.map(f=>f.lit?1:0),mem:MEM.found?1:0,mem2:MEM2.found?1:0,muted,set:SET})); }catch(e){}
+    JSON.stringify({cp:player.lastCp,fires:FIRES.map(f=>f.lit?1:0),mem:MEM.found?1:0,mem2:MEM2.found?1:0,mem3:MEM3.found?1:0,muted,set:SET})); }catch(e){}
 }
 function loadGame(){
   try{ const s=localStorage.getItem('highline_save'); return s?JSON.parse(s):null; }
@@ -1338,7 +1491,8 @@ const cam={x:0,y:0,z:1};
 const cine={on:false,t:0,dur:0,fx:0,fy:0,zoom:1,bar:0};
 
 const ZONES=[ {x0:2080,x1:2680,z:.74}, {x0:4580,x1:5030,z:.80},
-  {x0:7280,x1:8070,z:.66}, {x0:8880,x1:9370,z:.82}, {x0:10980,x1:11500,z:.80} ];
+  {x0:7280,x1:8070,z:.66}, {x0:8880,x1:9370,z:.82}, {x0:10980,x1:11500,z:.80},
+  {x0:15480,x1:16000,z:.78} ];
 
 function resetChapter(fromSave){
   const sv=fromSave?loadGame():null;
@@ -1346,7 +1500,11 @@ function resetChapter(fromSave){
   FIRES.forEach((f,i)=>{ f.lit=!!(sv&&sv.fires&&sv.fires[i]); f.acc=0; });
   MEM.found=!!(sv&&sv.mem);
   MEM2.found=!!(sv&&sv.mem2);
+  MEM3.found=!!(sv&&sv.mem3);
   ACTX.done=(player.x>5940);
+  ACTX2.done=(player.x>12600);
+  AVA.done=(player.x>16100); AVA.on=false; AVA.t=0;
+  WOUT.a=0;
   ENDS.on=false; ENDS.t=0; TOUR.on=false;
   resetBridge1();
   PATH.length=0; PATHT=0;
@@ -1416,6 +1574,15 @@ for(const L of LEDGES){
 ICONS.push({x:10184, glyph:'climb', r:56,
   cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALLS[1].yTop+40&&player.x<10200,
   act:()=>startClimb(WALLS[1])});
+ICONS.push({x:17584, glyph:'climb', r:56,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALLS[2].yTop+40&&player.x<17600,
+  act:()=>startClimb(WALLS[2])});
+ICONS.push({x:13002, glyph:'jump', r:64,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=12978&&player.x<=13036,
+  act:()=>doJump(1)});
+ICONS.push({x:13140, glyph:'jump', r:64,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=13112&&player.x<=13168,
+  act:()=>doJump(-1)});
 ICONS.push({x:6262, glyph:'jump', r:64,
   cond:()=>player.grounded&&player.mode==='walk'&&player.x>=6238&&player.x<=6296,
   act:()=>doJump(1)});
@@ -1474,6 +1641,7 @@ function update(dt){
   smokeUpdate(dt);
   partsUpdate(dt);
   audioUpdate();
+  woutUpdate(dt); avaUpdate(dt);
 
   if(TOUR.on){ TOUR.et+=dt; tourUpdate(dt); updateScarf(dt); return; }
   if(ENDS.on&&!state.ended){ endsUpdate(dt); updateScarf(dt); return; }
@@ -1526,7 +1694,7 @@ function update(dt){
   cam.x+=(lookX-cam.x)*Math.min(1,dt*2.6);
   cam.y+=(player.y-cam.y)*Math.min(1,dt*2.0);
   const halfW=viewW/2/cam.z;
-  cam.x=Math.max(halfW-60,Math.min(12980-halfW+60,cam.x));
+  cam.x=Math.max(halfW-60,Math.min(18600-halfW+60,cam.x));
 
   PATHT+=dt;
   if(PATHT>=0.4){ PATHT=0; if(PATH.length<2400) PATH.push(player.x,player.y); }
@@ -1535,6 +1703,13 @@ function update(dt){
       ACTX.done=true;
       const gy=groundAt(6046).y;
       startTour([{x:6046,y:gy-30,z:1.3,dur:1.6,hold:2.6}],'act2');
+    } else if(!ACTX2.done&&player.x>=12630){
+      ACTX2.done=true;
+      const gy=groundAt(12706).y;
+      startTour([{x:12706,y:gy-30,z:1.3,dur:1.6,hold:2.6}],'act3');
+    } else if(!AVA.done&&player.x>=16150){
+      AVA.done=true; AVA.on=true; AVA.t=0;
+      startTour([{x:16050,y:20,z:.62,dur:1.5,hold:5.0}],'');
     } else {
       for(const pk of PEEKS){
         if(!pk.done&&player.x>=pk.trig){ pk.done=true; startTour(pk.pts,''); break; }
@@ -1544,7 +1719,7 @@ function update(dt){
 
   updateScarf(dt);
 
-  if(!ENDS.on && !state.ended && player.x>=12660){
+  if(!ENDS.on && !state.ended && player.x>=18240){
     ENDS.on=true; ENDS.t=0;
   }
 }
@@ -1562,13 +1737,14 @@ function updateWalk(dt){
     if(along<0) mul=1/(1+(-along)*1.9);
     else if(along>0) mul=1+Math.min(.25,along*.5);
     if(onBridge) mul*=0.8;
+    mul*=(1-WOUT.a*0.35);
     const target=a*RUN*mul*(player.stumble>0?0.3:1);
     const dv=target-player.vx, mdv=ACCEL*dt;
     player.vx+=Math.max(-mdv,Math.min(mdv,dv));
     if(a!==0) player.face=Math.sign(a);
     if(onBridge) player.vx+=windNow()*16*dt;
 
-    let nx=Math.max(30,Math.min(12840,player.x+player.vx*dt));
+    let nx=Math.max(30,Math.min(18420,player.x+player.vx*dt));
     const ng=groundAt(nx,player.y);
     if(!ng){ // would step into open air: hold the edge
       player.vx=0;
@@ -1685,8 +1861,11 @@ function render(){
   drawTrace();
   drawCamp();
   drawFires();
+  drawWayposts();
   drawShelter();
+  drawSummit();
   drawBridges();
+  drawAva();
   drawCairns();
   drawFigure();
   drawScarf();
@@ -1696,6 +1875,7 @@ function render(){
   ctx.restore();
 
   drawWeatherTint();
+  drawWhiteout();
   drawIcons();
   drawLeanIcon();
   drawGrabIcon();
@@ -1715,7 +1895,7 @@ function drawTerrain(){
     const s=SEGS[si];
     const x0=s[0][0], y0=s[0][1], xn=s[s.length-1][0], yn=s[s.length-1][1];
     // the high-line segment (D) gets a sheer left face — the climbing wall
-    const lTaper=(si===4||si===8)?0:-28, rTaper=(si===2||si===7)?0:28;
+    const lTaper=(si===4||si===8||si===12)?0:-28, rTaper=(si===2||si===7||si===11)?0:28;
     ctx.beginPath();
     ctx.moveTo(x0+lTaper,1400);
     ctx.lineTo(x0+lTaper,y0+((si===4)?0:320));
@@ -1741,7 +1921,7 @@ function drawTerrain(){
   }
 }
 function drawCanyonMist(){
-  const gaps=[[900,975,360],[2100,2650,300],[4600,5000,150],[6300,6372,124],[7300,8050,268],[8900,9350,300],[11000,11480,95]];
+  const gaps=[[900,975,360],[2100,2650,300],[4600,5000,150],[6300,6372,124],[7300,8050,268],[8900,9350,300],[11000,11480,95],[13040,13112,30],[15500,15980,-90]];
   for(const [a,b,y] of gaps){
     const gr=ctx.createLinearGradient(0,y+60,0,y+560);
     gr.addColorStop(0,'rgba(141,148,164,0)');
@@ -2026,11 +2206,12 @@ function drawLabel(){
   ctx.textBaseline='top';
   ctx.fillText('HIGHLINE · ACT I',12,10);
   if(TOUR.on&&TOUR.label){
-    const fadeAt=TOUR.label==='act2'?2.6:5;
+    const fadeAt=TOUR.label!=='title'?2.6:5;
     const a=TOUR.et<1?TOUR.et:(TOUR.et>fadeAt?Math.max(0,1-(TOUR.et-fadeAt)/1.2):1);
     if(a>0){
-      const big=TOUR.label==='act2'?'ACT II':'HIGHLINE';
-      const small=TOUR.label==='act2'?'T H E  C A N Y O N S':'A C T  I  ·  T H E  F O O T H I L L S';
+      const AL={act2:['ACT II','T H E  C A N Y O N S'],act3:['ACT III','T H E  S U M M I T']};
+      const big=AL[TOUR.label]?AL[TOUR.label][0]:'HIGHLINE';
+      const small=AL[TOUR.label]?AL[TOUR.label][1]:'A C T  I  ·  T H E  F O O T H I L L S';
       ctx.textAlign='center';
       ctx.fillStyle='rgba(232,228,218,'+(a*.94)+')';
       ctx.font='300 46px Georgia, serif';
