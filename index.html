@@ -53,7 +53,7 @@
 
 <div id="begin" class="overlay">
   <h1>HIGHLINE</h1>
-  <div class="sub">Act I · The Foothills</div>
+  <div class="sub">Acts I &amp; II · The Foothills &amp; The Canyons</div>
   <div class="tap" id="tapLabel">TAP TO BEGIN</div>
   <button class="card-btn hidden" id="newBtn" style="margin-top:30px;">NEW JOURNEY</button>
   <div class="hint">pad: move · tap icons to act &nbsp;·&nbsp; keys: ←/→ move, ↑/↓ climb, space = action</div>
@@ -72,7 +72,7 @@
 
 <div id="endCard" class="overlay hidden">
   <div class="stack">
-    <div class="sub" style="margin-bottom:10px;">ACT I · THE FOOTHILLS</div>
+    <div class="sub" style="margin-bottom:10px;">ACTS I &amp; II COMPLETE</div>
     <h1 style="font-size:34px;letter-spacing:.4em;text-indent:.4em;">HIGHLINE</h1>
     <div class="sub" id="memline" style="margin-top:12px;"></div>
     <canvas id="pathCvs" width="520" height="150" style="max-width:86vw;margin-top:18px;opacity:.92;"></canvas>
@@ -175,9 +175,25 @@ const SEGS=[
   [[3400,176],[3650,168],[3900,178],[4150,152],[4400,160],[4600,148]],
   // (canyon 2: BRIDGE, 4600..5000)
   // E — end
-  [[5000,150],[5250,136],[5500,142],[5750,120],[6260,120]]
+  [[5000,150],[5250,136],[5500,142],[5750,120],[6300,124]],
+  // ============ ACT II · THE CANYONS ============
+  // (gap: jump, 6300..6372)
+  // F — the descent out of the snow
+  [[6372,130],[6600,150],[6850,190],[7100,235],[7300,262]],
+  // (canyon 3: the LONG bridge, 7300..8050)
+  // G — canyon country; traveler's trace at 8300; hidden alcove below 8890
+  [[8050,268],[8300,286],[8550,278],[8750,296],[8900,300]],
+  // (canyon 4: the DAMAGED bridge, 8900..9350)
+  // H — climbing back up to the rim; wall 2 at 10200
+  [[9350,302],[9600,282],[9850,300],[10050,252],[10200,200]],
+  // I — the rim
+  [[10200,110],[10420,102],[10650,112],[10850,96],[11000,95]],
+  // (canyon 5: windy crossing, 11000..11480)
+  // J — the far ascent, to the second light
+  [[11480,95],[11700,80],[11950,88],[12150,60],[12400,44],[12660,32],[12980,32]]
 ];
 const WALL={x:3400, yTop:176, yBot:282};
+const WALLS=[WALL,{x:10200,yTop:110,yBot:200}];
 
 function segAt(x){
   for(const s of SEGS) if(x>=s[0][0] && x<=s[s.length-1][0]) return s;
@@ -194,8 +210,12 @@ function segY(s,x){
 }
 /* ground lookup: solid segs first, then bridge decks; null = open air */
 function groundAt(x,y){
-  if(y!==undefined && y>380 && x>=2652 && x<=2742)
-    return {y:470, s:0, solid:true, ledge:true};
+  if(y!==undefined){
+    for(const L of LEDGES){
+      if(y>L.topY+90 && x>=L.x0 && x<=L.x1)
+        return {y:L.y, s:0, solid:true, ledge:true};
+    }
+  }
   const s=segAt(x);
   if(s){ const g=segY(s,x); return {y:g.y, s:g.s, solid:true}; }
   for(const b of BRIDGES){
@@ -252,7 +272,10 @@ function bridgeSurface(b,x){
   }
   return null;
 }
-const BRIDGES=[ makeBridge(2100,2650,34,26), makeBridge(4600,5000,30,20) ];
+const BRIDGES=[ makeBridge(2100,2650,34,26), makeBridge(4600,5000,30,20),
+  makeBridge(7300,8050,55,34), makeBridge(8900,9350,26,22), makeBridge(11000,11480,30,22) ];
+BRIDGES[3].holes=[[6,7],[12,13],[17,18]];
+BRIDGES[4].windy=true;
 
 /* ---------- weather state machine ---------- */
 const WX={wind:.25,rain:0,snow:0,fog:.05,storm:0,gust:0,gustT:0,nextGust:5,gustLen:0,gustAmp:0,dir:1};
@@ -269,7 +292,17 @@ function wxTarget(x){
     [3400,.92,.55,0  ,.20,1],
     [4600,.96,.62,0  ,.26,1],
     [5080,.35,0  ,.75,.10,0],
-    [6100,.35,0  ,.75,.10,0]
+    [6100,.35,0  ,.70,.12,0],
+    [6600,.45,0  ,.30,.22,0],
+    [7300,.50,0  ,0  ,.55,0],
+    [8050,.48,.15,0  ,.45,0],
+    [8900,.55,.25,0  ,.50,0],
+    [9350,.50,0  ,0  ,.35,0],
+    [10200,.65,0 ,0  ,.25,0],
+    [11000,.85,.30,0 ,.30,0],
+    [11480,.60,0 ,.15,.20,0],
+    [12300,.40,0 ,.45,.12,0],
+    [13000,.30,0 ,.60,.10,0]
   ];
   for(let i=1;i<Z.length;i++){
     if(x<=Z[i][0]){
@@ -399,10 +432,12 @@ function partsDraw(){
 }
 
 /* ---------- pines that read the wind ---------- */
-const TREES=[210,430,640,1150,1330,1620,2830,3080,5250,5600];
+const TREES=[210,430,640,1150,1330,1620,2830,3080,5250,5600,6480,6900,8200,8620,9640,10520,11720,12120];
 function drawTrees(){
   const w=windNow();
+  const vis=viewW/cam.z*0.62+90;
   for(const x of TREES){
+    if(Math.abs(x-cam.x)>vis) continue;
     const g=groundAt(x); if(!g) continue;
     const y=g.y, h=34+((x*7)%13);
     const sway=w*4+Math.sin(state.t*1.3+x)*Math.abs(w)*1.5;
@@ -422,7 +457,7 @@ function makeFog(seed){
   const w=900,h=220,c=document.createElement('canvas'); c.width=w; c.height=h;
   const g=c.getContext('2d');
   for(let i=0;i<26;i++){
-    const x=(Math.sin(seed*3+i*2.7)*.5+.5)*w;
+    const x=w*.10+(Math.sin(seed*3+i*2.7)*.5+.5)*w*.80;
     const y=h*.28+(Math.sin(seed*7+i*1.3)*.5+.5)*h*.44;
     const r=36+((i*37)%42);
     const gr=g.createRadialGradient(x,y,0,x,y,r);
@@ -506,7 +541,9 @@ const OPENING=[
 ];
 const PEEKS=[
   {trig:2030,done:false,pts:[{x:2390,y:305,z:.78,dur:1.7,hold:1.3}]},
-  {trig:3444,done:false,pts:[{x:4340,y:158,z:.82,dur:1.9,hold:1.3}]}
+  {trig:3444,done:false,pts:[{x:4340,y:158,z:.82,dur:1.9,hold:1.3}]},
+  {trig:6430,done:false,pts:[{x:7675,y:275,z:.60,dur:2.0,hold:1.4}]},
+  {trig:8770,done:false,pts:[{x:9120,y:300,z:.80,dur:1.6,hold:1.3}]}
 ];
 function startTour(pts,label){
   TOUR.on=true; TOUR.pts=pts; TOUR.i=0; TOUR.t=0; TOUR.et=0;
@@ -546,14 +583,14 @@ const PATH=[]; let PATHT=0;
 function endsUpdate(dt){
   ENDS.t+=dt;
   cine.bar=Math.min(1,cine.bar+dt*1.6);
-  if(player.x<6044){
+  if(player.x<12704){
     player.vx=56; player.face=1;
     player.x+=56*dt;
     const g=groundAt(player.x,player.y); if(g) player.y=g.y;
     player.phase+=56*dt*0.085;
   } else player.vx=0;
-  const gy=groundAt(6046).y;
-  cam.x+=(6052-cam.x)*Math.min(1,dt*1.6);
+  const gy=groundAt(12706).y;
+  cam.x+=(12712-cam.x)*Math.min(1,dt*1.6);
   cam.y+=((gy-26)-cam.y)*Math.min(1,dt*1.6);
   cam.z+=(1.45-cam.z)*Math.min(1,dt*1.1);
   if(ENDS.t>6.2){
@@ -564,7 +601,8 @@ function endsUpdate(dt){
 function finishEnd(){
   state.ended=true; state.fade=0; state.fadeDir=0;
   saveGame();
-  document.getElementById('memline').textContent=MEM.found?'MEMORY ◆ 1/1':'MEMORY ◇ 0/1';
+  const mc=(MEM.found?1:0)+(MEM2.found?1:0);
+  document.getElementById('memline').textContent='MEMORIES '+'◆'.repeat(mc)+'◇'.repeat(2-mc)+'  '+mc+'/2';
   drawPathTrace();
   document.getElementById('endCard').classList.remove('hidden');
 }
@@ -573,7 +611,7 @@ function drawPathTrace(){
   if(!c||!c.getContext) return;
   const g=c.getContext('2d'), W=c.width, H=c.height;
   g.clearRect(0,0,W,H);
-  const X=x=>x/6260*(W-16)+8, Y=y=>(y-40)/460*(H-14)+7;
+  const X=x=>x/12980*(W-16)+8, Y=y=>(y-20)/540*(H-14)+7;
   g.strokeStyle='#3a4253'; g.lineWidth=1.5; g.lineJoin='round';
   for(const s of SEGS){
     g.beginPath();
@@ -593,15 +631,16 @@ function drawPathTrace(){
     }
     g.stroke();
   }
-  if(MEM.found){
-    g.fillStyle='#e8c46e';
-    g.beginPath(); g.arc(X(2712),Y(470),2.6,0,6.283); g.fill();
-  }
   g.fillStyle='#e8c46e';
+  if(MEM.found){ g.beginPath(); g.arc(X(2712),Y(470),2.6,0,6.283); g.fill(); }
+  if(MEM2.found){ g.beginPath(); g.arc(X(8830),Y(520),2.6,0,6.283); g.fill(); }
   g.beginPath(); g.arc(X(6046),Y(94),2.4,0,6.283); g.fill();
+  g.beginPath(); g.arc(X(12706),Y(6),2.4,0,6.283); g.fill();
 }
 function drawShelter(){
-  const x=6046, gr0=groundAt(x); if(!gr0) return;
+ for(const x of [6046,12706]){
+  const gr0=groundAt(x); if(!gr0) continue;
+  if(Math.abs(x-cam.x)>viewW/cam.z*0.75+140) continue;
   const y=gr0.y;
   ctx.strokeStyle='#4d4232'; ctx.lineWidth=3.4; ctx.lineCap='round';
   ctx.beginPath(); ctx.moveTo(x-16,y); ctx.lineTo(x-13,y-34); ctx.stroke();
@@ -628,6 +667,76 @@ function drawShelter(){
   for(let i=1;i<=5;i++)
     ctx.lineTo(x-14+i*4.4, y-26+Math.sin(state.t*3.4+i*1.1)*2.6+i*0.9);
   ctx.stroke();
+  if(x>12000){
+    ctx.strokeStyle='rgba(20,24,32,.5)'; ctx.lineWidth=2.4;
+    for(let i=0;i<5;i++){
+      const px=x+34+i*15;
+      ctx.beginPath(); ctx.moveTo(px,y-1); ctx.lineTo(px+4,y-1); ctx.stroke();
+    }
+  }
+ }
+}
+
+/* ---------- missing-plank hops (damaged bridge) ---------- */
+function nearHole(){
+  const g=groundAt(player.x,player.y);
+  if(!(player.grounded&&player.mode==='walk'&&g&&g.bridge&&g.bridge.holes)) return null;
+  const b=g.bridge;
+  for(const h of b.holes){
+    const x0=b.pts[h[0]].x, x1=b.pts[h[1]+1].x;
+    if(player.face>0 && player.x<x0 && x0-player.x<40) return {x0,x1,d:x0-player.x};
+    if(player.face<0 && player.x>x1 && player.x-x1<40) return {x0,x1,d:player.x-x1};
+  }
+  return null;
+}
+function doHop(){
+  if(!player.grounded||player.mode!=='walk') return;
+  player.grounded=false; player.vy=-180;
+  player.vx=player.face*168;
+}
+function hopIconPos(h){ return w2s((h.x0+h.x1)/2, player.y-92); }
+function drawHopIcon(){
+  if(!state.begun||state.paused||cine.on||TOUR.on||ENDS.on) return;
+  const h=nearHole(); if(!h) return;
+  const p=hopIconPos(h), R=(SET.big?38:30)*dpr/scale;
+  ctx.save(); ctx.translate(p.x,p.y);
+  ctx.fillStyle='rgba(14,17,24,.62)';
+  ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(232,228,218,.85)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.stroke();
+  ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.arc(0,0,R*1.22,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,1-h.d/40));
+  ctx.stroke();
+  const s=R*0.44, d=player.face;
+  ctx.strokeStyle='#e8e4da'; ctx.lineWidth=2.6; ctx.lineCap='round';
+  ctx.setLineDash([s*0.3,s*0.24]);
+  ctx.beginPath();
+  ctx.moveTo(-d*s*0.9,s*0.5);
+  ctx.quadraticCurveTo(0,-s*1.1,d*s*0.85,s*0.35);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(d*s*0.35,s*0.05); ctx.lineTo(d*s*0.85,s*0.35); ctx.lineTo(d*s*0.25,s*0.7);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* ---------- act transition + traveler's trace ---------- */
+const ACTX={done:false};
+function drawTrace(){
+  const x=8300;
+  if(Math.abs(x-cam.x)>viewW/cam.z*0.7+80) return;
+  const g=groundAt(x); if(!g) return; const y=g.y;
+  ctx.strokeStyle=PAL.rope; ctx.lineWidth=2;
+  for(let r=2;r<=6;r+=2){
+    ctx.beginPath(); ctx.ellipse(x,y-2,r+2,r*.55,0,0,Math.PI*2); ctx.stroke();
+  }
+  ctx.strokeStyle='rgba(20,24,32,.55)'; ctx.lineWidth=2.4; ctx.lineCap='round';
+  for(let i=0;i<4;i++){
+    const px=x+22+i*14;
+    ctx.beginPath(); ctx.moveTo(px,y-1); ctx.lineTo(px+4,y-1); ctx.stroke();
+  }
 }
 
 /* ---------- bridge-1 collapse set piece ---------- */
@@ -807,7 +916,10 @@ function tone(freq,dur,vol){
 const GUST={phase:'idle',t:0,dir:1,next:3.5,braced:false};
 function onStormBridge(){
   const g=groundAt(player.x,player.y);
-  return player.grounded&&g&&g.bridge===BRIDGES[1]&&WX.storm>0.3;
+  if(!player.grounded||!g||!g.bridge) return false;
+  if(g.bridge===BRIDGES[1]&&WX.storm>0.3) return true;
+  if(g.bridge.windy&&WX.wind>0.68) return true;
+  return false;
 }
 function gustUpdate(dt){
   if(GUST.phase==='idle'){
@@ -859,66 +971,98 @@ function drawLeanIcon(){
 /* ---------- hidden alcove: rappel ledge on the canyon-1 wall ---------- */
 const LEDGE={x0:2652,x1:2742,y:470,ropeX:2656,topY:296};
 const MEM={found:false};
-function startRappel(fromLedge){
+const MEM2={found:false};
+LEDGE.obj={x:2712,type:'lantern'}; LEDGE.mem=MEM;
+const LEDGE2={x0:8806,x1:8894,y:520,ropeX:8890,topY:300,obj:{x:8830,type:'bird'},mem:MEM2};
+const LEDGES=[LEDGE,LEDGE2];
+function startRappel(L,fromLedge){
+  player.ledge=L||LEDGES[0];
   player.mode='rappel'; player.vx=0;
-  player.x=LEDGE.ropeX-1;
-  player.y=fromLedge?LEDGE.y-8:LEDGE.topY+8;
+  player.x=player.ledge.ropeX-1;
+  player.y=fromLedge?player.ledge.y-8:player.ledge.topY+8;
 }
 function updateRappel(dt){
+  const L=player.ledge||LEDGES[0];
   const v=axisV();
   player.y+=v*72*dt;
   player.phase+=Math.abs(v)*dt*4.2;
-  if(player.y<=LEDGE.topY+4){
-    player.mode='walk'; player.x=LEDGE.ropeX+16;
-    player.y=groundAt(player.x).y; player.grounded=true; player.face=1;
-  } else if(player.y>=LEDGE.y-6&&v>0){
-    player.mode='walk'; player.x=LEDGE.ropeX+10;
-    player.y=LEDGE.y; player.grounded=true; player.face=1;
+  const inward=(L.ropeX<(L.x0+L.x1)/2)?1:-1;   // toward the alcove interior / solid rim
+  if(player.y<=L.topY+4){
+    player.mode='walk'; player.x=L.ropeX+16*inward;
+    player.y=groundAt(player.x).y; player.grounded=true; player.face=inward;
+  } else if(player.y>=L.y-6&&v>0){
+    player.mode='walk'; player.x=L.ropeX+10*inward;
+    player.y=L.y; player.grounded=true; player.face=inward;
   }
 }
-function inspectLantern(){
+function inspectMemory(L){
   cine.on=true; cine.t=0; cine.dur=5.0;
-  cine.fx=2712; cine.fy=442; cine.zoom=1.7;
+  cine.fx=L.obj.x; cine.fy=L.y-28; cine.zoom=1.7;
   cine.midT=1.2;
-  cine.onMid=()=>{ MEM.found=true; saveGame(); tone(220,3.4,.10); tone(330,3.4,.07); };
+  cine.onMid=()=>{
+    L.mem.found=true; saveGame();
+    if(L.obj.type==='lantern'){ tone(220,3.4,.10); tone(330,3.4,.07); }
+    else { tone(262,3.4,.10); tone(392,3.4,.07); }
+  };
   cine.onEnd=null;
 }
 function drawAlcove(){
-  ctx.fillStyle='#171b23';
-  ctx.beginPath();
-  ctx.moveTo(LEDGE.x0-2,LEDGE.y+8);
-  ctx.lineTo(LEDGE.x0-2,LEDGE.y-34);
-  ctx.quadraticCurveTo(LEDGE.x0+20,LEDGE.y-52,LEDGE.x0+46,LEDGE.y-54);
-  ctx.quadraticCurveTo(LEDGE.x1-16,LEDGE.y-52,LEDGE.x1+2,LEDGE.y-32);
-  ctx.lineTo(LEDGE.x1+2,LEDGE.y+8);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle='#2a303c';
-  ctx.fillRect(LEDGE.x0-2,LEDGE.y,LEDGE.x1-LEDGE.x0+4,9);
-  ctx.strokeStyle=PAL.groundEdge; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(LEDGE.x0-2,LEDGE.y); ctx.lineTo(LEDGE.x1+2,LEDGE.y); ctx.stroke();
-  const sway=Math.sin(state.t*1.1)*2+windNow()*2;
-  ctx.strokeStyle=PAL.rope; ctx.lineWidth=1.8;
-  ctx.beginPath();
-  ctx.moveTo(LEDGE.ropeX,LEDGE.topY+2);
-  ctx.quadraticCurveTo(LEDGE.ropeX+sway,(LEDGE.topY+LEDGE.y)/2,LEDGE.ropeX+sway*.4,LEDGE.y-4);
-  ctx.stroke();
-  ctx.strokeStyle='#9aa3b2'; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.arc(LEDGE.ropeX,LEDGE.topY-1,3,0,Math.PI*2); ctx.stroke();
-  const lx=2712, ly=LEDGE.y;
-  ctx.strokeStyle='#4d4232'; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(lx,ly-16); ctx.lineTo(lx+5,ly-18); ctx.stroke();
-  const gl=.55+Math.sin(state.t*6)*.1+Math.sin(state.t*17)*.05;
-  const gr=ctx.createRadialGradient(lx+5,ly-13,1,lx+5,ly-13,MEM.found?26:18);
-  gr.addColorStop(0,'rgba(238,196,110,'+(.5*gl)+')');
-  gr.addColorStop(1,'rgba(238,196,110,0)');
-  ctx.fillStyle=gr; ctx.fillRect(lx-24,ly-42,58,46);
-  ctx.fillStyle='rgba(246,214,140,'+(.75*gl)+')';
-  ctx.fillRect(lx+3,ly-16,4.4,6);
-  ctx.strokeStyle='#3a3327'; ctx.lineWidth=1.4;
-  ctx.strokeRect(lx+2.4,ly-16.8,5.6,7.4);
+  for(const L of LEDGES){
+    if(Math.abs((L.x0+L.x1)/2-cam.x)>viewW/cam.z*0.7+120) continue;
+    ctx.fillStyle='#171b23';
+    ctx.beginPath();
+    ctx.moveTo(L.x0-2,L.y+8);
+    ctx.lineTo(L.x0-2,L.y-34);
+    ctx.quadraticCurveTo(L.x0+20,L.y-52,L.x0+46,L.y-54);
+    ctx.quadraticCurveTo(L.x1-16,L.y-52,L.x1+2,L.y-32);
+    ctx.lineTo(L.x1+2,L.y+8);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#2a303c';
+    ctx.fillRect(L.x0-2,L.y,L.x1-L.x0+4,9);
+    ctx.strokeStyle=PAL.groundEdge; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(L.x0-2,L.y); ctx.lineTo(L.x1+2,L.y); ctx.stroke();
+    const sway=Math.sin(state.t*1.1)*2+windNow()*2;
+    ctx.strokeStyle=PAL.rope; ctx.lineWidth=1.8;
+    ctx.beginPath();
+    ctx.moveTo(L.ropeX,L.topY+2);
+    ctx.quadraticCurveTo(L.ropeX+sway,(L.topY+L.y)/2,L.ropeX+sway*.4,L.y-4);
+    ctx.stroke();
+    ctx.strokeStyle='#9aa3b2'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(L.ropeX,L.topY-1,3,0,Math.PI*2); ctx.stroke();
+    const lx=L.obj.x, ly=L.y;
+    const gl=.55+Math.sin(state.t*6)*.1+Math.sin(state.t*17)*.05;
+    if(L.obj.type==='lantern'){
+      ctx.strokeStyle='#4d4232'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(lx,ly-16); ctx.lineTo(lx+5,ly-18); ctx.stroke();
+      const gr=ctx.createRadialGradient(lx+5,ly-13,1,lx+5,ly-13,L.mem.found?26:18);
+      gr.addColorStop(0,'rgba(238,196,110,'+(.5*gl)+')');
+      gr.addColorStop(1,'rgba(238,196,110,0)');
+      ctx.fillStyle=gr; ctx.fillRect(lx-24,ly-42,58,46);
+      ctx.fillStyle='rgba(246,214,140,'+(.75*gl)+')';
+      ctx.fillRect(lx+3,ly-16,4.4,6);
+      ctx.strokeStyle='#3a3327'; ctx.lineWidth=1.4;
+      ctx.strokeRect(lx+2.4,ly-16.8,5.6,7.4);
+    } else {
+      // the carved bird, set on a flat stone
+      ctx.fillStyle='#2f3642';
+      ctx.beginPath(); ctx.ellipse(lx,ly-2,8,3,0,0,Math.PI*2); ctx.fill();
+      const gr=ctx.createRadialGradient(lx,ly-9,1,lx,ly-9,L.mem.found?24:16);
+      gr.addColorStop(0,'rgba(178,204,236,'+(.4*gl)+')');
+      gr.addColorStop(1,'rgba(178,204,236,0)');
+      ctx.fillStyle=gr; ctx.fillRect(lx-24,ly-34,48,36);
+      ctx.strokeStyle='#c8cfdb'; ctx.lineWidth=1.8; ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(lx-5,ly-6);
+      ctx.quadraticCurveTo(lx-1,ly-12,lx+4,ly-9);
+      ctx.quadraticCurveTo(lx+6,ly-11,lx+7,ly-10);
+      ctx.moveTo(lx-5,ly-6);
+      ctx.lineTo(lx-8,ly-4);
+      ctx.stroke();
+    }
+  }
 }
 function drawRappeller(){
-  const p=player, wx=LEDGE.ropeX;
+  const p=player, wx=(p.ledge||LEDGES[0]).ropeX;
   const hipX=p.x+4, hipY=p.y-26, shX=p.x+3, shY=p.y-48;
   ctx.lineWidth=4.2;
   for(let i=0;i<2;i++){
@@ -944,7 +1088,7 @@ function makeClouds(seed){
   const w=1600,h=180,c=document.createElement('canvas'); c.width=w; c.height=h;
   const g=c.getContext('2d');
   for(let i=0;i<18;i++){
-    const x=(Math.sin(seed*5+i*3.1)*.5+.5)*w;
+    const x=w*.06+(Math.sin(seed*5+i*3.1)*.5+.5)*w*.88;
     const y=h*.28+(Math.sin(seed*9+i*1.9)*.5+.5)*h*.42;
     const r=34+((i*53)%48);
     const gr=g.createRadialGradient(x,y,0,x,y,r);
@@ -964,7 +1108,8 @@ function drawClouds(bleed){
     for(let x=ox-bleed-w;x<viewW+bleed;x+=w) ctx.drawImage(C.img,x,oy);
   }
 }
-const BIRDS=[{cx:2340,cy:120,r:80,sp:.33,ph:0},{cx:4780,cy:-30,r:95,sp:.27,ph:2.1},{cx:1500,cy:170,r:60,sp:.4,ph:4}];
+const BIRDS=[{cx:2340,cy:120,r:80,sp:.33,ph:0},{cx:4780,cy:-30,r:95,sp:.27,ph:2.1},{cx:1500,cy:170,r:60,sp:.4,ph:4},
+  {cx:7675,cy:160,r:110,sp:.24,ph:1.2},{cx:11240,cy:10,r:85,sp:.3,ph:3.3}];
 function drawBirds(){
   ctx.strokeStyle='rgba(22,27,36,.8)'; ctx.lineWidth=1.4; ctx.lineCap='round';
   for(const b of BIRDS){
@@ -979,15 +1124,17 @@ function drawBirds(){
   }
 }
 const GRASS=[];
-for(const si of [0,1,2]){
+for(const si of [0,1,2,5,6,7]){
   const s=SEGS[si];
   for(let x=s[0][0]+24;x<s[s.length-1][0]-16;x+=47+((x*13)%23)) GRASS.push(x);
 }
-const BOULDERS=[350,1240,2860,4300,5430];
+const BOULDERS=[350,1240,2860,4300,5430,6720,8480,9920,11260,12480];
 function drawDetails(){
   const w=windNow();
+  const vis=viewW/cam.z*0.62+90;
   ctx.strokeStyle='rgba(96,108,96,.85)'; ctx.lineWidth=1.3; ctx.lineCap='round';
   for(const x of GRASS){
+    if(Math.abs(x-cam.x)>vis) continue;
     const g=groundAt(x); if(!g) continue;
     const y=g.y, b=w*2+Math.sin(state.t*2+x)*Math.abs(w);
     for(let i=-1;i<=1;i++){
@@ -997,6 +1144,7 @@ function drawDetails(){
     }
   }
   for(const x of BOULDERS){
+    if(Math.abs(x-cam.x)>vis) continue;
     const g=groundAt(x); if(!g) continue;
     const r=7+((x*7)%6);
     ctx.fillStyle='#2a303c';
@@ -1005,7 +1153,7 @@ function drawDetails(){
     ctx.beginPath(); ctx.arc(x-1,g.y-r*.55,r*.7,Math.PI*1.05,Math.PI*1.8); ctx.stroke();
   }
   ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=2;
-  for(const [ex,dir,ty] of [[900,-1,360],[975,1,352],[2100,-1,298],[2650,1,296],[4600,-1,148],[5000,1,150]]){
+  for(const [ex,dir,ty] of [[900,-1,360],[975,1,352],[2100,-1,298],[2650,1,296],[4600,-1,148],[5000,1,150],[6300,-1,124],[6372,1,130],[7300,-1,262],[8050,1,268],[8900,-1,300],[9350,1,302],[11000,-1,95],[11480,1,95]]){
     for(let i=1;i<=4;i++){
       const y=ty+34*i+((ex*i)%17);
       ctx.beginPath();
@@ -1026,10 +1174,11 @@ function drawDetails(){
 }
 
 /* ---------- campfire checkpoints + save ---------- */
-const FIRES=[{x:1060,lit:false},{x:2720,lit:false},{x:4160,lit:false},{x:5150,lit:false}];
+const FIRES=[{x:1060,lit:false},{x:2720,lit:false},{x:4160,lit:false},{x:5150,lit:false},
+  {x:6600,lit:false},{x:8560,lit:false},{x:10350,lit:false},{x:11640,lit:false},{x:12380,lit:false}];
 function saveGame(){
   try{ localStorage.setItem('highline_save',
-    JSON.stringify({cp:player.lastCp,fires:FIRES.map(f=>f.lit?1:0),mem:MEM.found?1:0,muted,set:SET})); }catch(e){}
+    JSON.stringify({cp:player.lastCp,fires:FIRES.map(f=>f.lit?1:0),mem:MEM.found?1:0,mem2:MEM2.found?1:0,muted,set:SET})); }catch(e){}
 }
 function loadGame(){
   try{ const s=localStorage.getItem('highline_save'); return s?JSON.parse(s):null; }
@@ -1172,6 +1321,7 @@ addEventListener('keydown',e=>{
     if(ENDS.on) return;
     if(player.mode==='grab'&&!COLL.grabbed){ COLL.grabbed=true; return; }
     if(GUST.phase==='warn'||GUST.phase==='blow'){ GUST.braced=true; return; }
+    if(nearHole()){ doHop(); return; }
     const a=activeIcons(); if(a.length) a[0].act();
   }
 });
@@ -1187,13 +1337,16 @@ const player={x:90,y:0,vx:0,vy:0,face:1,phase:0,grounded:true,mode:'walk',lastSa
 const cam={x:0,y:0,z:1};
 const cine={on:false,t:0,dur:0,fx:0,fy:0,zoom:1,bar:0};
 
-const ZONES=[ {x0:2080,x1:2680,z:.74}, {x0:4580,x1:5030,z:.80} ];
+const ZONES=[ {x0:2080,x1:2680,z:.74}, {x0:4580,x1:5030,z:.80},
+  {x0:7280,x1:8070,z:.66}, {x0:8880,x1:9370,z:.82}, {x0:10980,x1:11500,z:.80} ];
 
 function resetChapter(fromSave){
   const sv=fromSave?loadGame():null;
   const sx=(sv&&sv.cp)?sv.cp:90;
   FIRES.forEach((f,i)=>{ f.lit=!!(sv&&sv.fires&&sv.fires[i]); f.acc=0; });
   MEM.found=!!(sv&&sv.mem);
+  MEM2.found=!!(sv&&sv.mem2);
+  ACTX.done=(player.x>5940);
   ENDS.on=false; ENDS.t=0; TOUR.on=false;
   resetBridge1();
   PATH.length=0; PATHT=0;
@@ -1218,10 +1371,11 @@ function doJump(dir){
   player.vx=dir*Math.max(Math.abs(player.vx),158);
   player.face=dir;
 }
-function startClimb(){
+function startClimb(w){
   if(player.mode!=='walk'||!player.grounded) return;
+  player.wall=w||WALL;
   player.mode='climb'; player.vx=0;
-  player.x=WALL.x-7; player.y=WALL.yBot-8;
+  player.x=player.wall.x-7; player.y=player.wall.yBot-8;
 }
 function inspectCamp(){
   cine.on=true; cine.t=0; cine.dur=4.6; cine.onMid=null; cine.onEnd=null;
@@ -1241,22 +1395,33 @@ const ICONS=[
   {x:880 ,glyph:'jump', r:64, cond:()=>player.grounded&&player.mode==='walk'&&player.x>=858&&player.x<=902, act:()=>doJump( 1)},
   {x:1000,glyph:'jump', r:64, cond:()=>player.grounded&&player.mode==='walk'&&player.x>=975&&player.x<=1020, act:()=>doJump(-1)},
   {x:1502,glyph:'eye',  r:58, cond:()=>player.grounded&&player.mode==='walk', act:inspectCamp},
-  {x:3384,glyph:'climb',r:56, cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALL.yTop+40, act:startClimb}
+  {x:3384,glyph:'climb',r:56, cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALL.yTop+40, act:()=>startClimb(WALLS[0])}
 ];
 for(const f of FIRES){
   ICONS.push({x:f.x, glyph:'fire', r:54,
     cond:()=>player.grounded&&player.mode==='walk'&&!f.lit&&player.y<380,
     act:()=>restAt(f)});
 }
-ICONS.push({x:2668, glyph:'anchor', r:46,
-  cond:()=>player.grounded&&player.mode==='walk'&&player.y<340,
-  act:()=>startRappel(false)});
-ICONS.push({x:2664, glyph:'anchor', r:42, ay:LEDGE.y-64,
-  cond:()=>player.grounded&&player.mode==='walk'&&player.y>380,
-  act:()=>startRappel(true)});
-ICONS.push({x:2712, glyph:'eye', r:42, ay:LEDGE.y-64,
-  cond:()=>player.grounded&&player.mode==='walk'&&player.y>380&&!MEM.found,
-  act:inspectLantern});
+for(const L of LEDGES){
+  ICONS.push({x:L.ropeX+12, glyph:'anchor', r:46,
+    cond:()=>player.grounded&&player.mode==='walk'&&player.y<L.topY+60,
+    act:()=>startRappel(L,false)});
+  ICONS.push({x:L.ropeX+8, glyph:'anchor', r:42, ay:L.y-64,
+    cond:()=>player.grounded&&player.mode==='walk'&&player.y>L.topY+120,
+    act:()=>startRappel(L,true)});
+  ICONS.push({x:L.obj.x, glyph:'eye', r:42, ay:L.y-64,
+    cond:()=>player.grounded&&player.mode==='walk'&&player.y>L.topY+120&&!L.mem.found,
+    act:()=>inspectMemory(L)});
+}
+ICONS.push({x:10184, glyph:'climb', r:56,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALLS[1].yTop+40&&player.x<10200,
+  act:()=>startClimb(WALLS[1])});
+ICONS.push({x:6262, glyph:'jump', r:64,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=6238&&player.x<=6296,
+  act:()=>doJump(1)});
+ICONS.push({x:6400, glyph:'jump', r:64,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=6372&&player.x<=6428,
+  act:()=>doJump(-1)});
 function activeIcons(){
   const out=[];
   for(const ic of ICONS){
@@ -1270,6 +1435,13 @@ function iconTap(cx,cy){
   if(player.mode==='grab'&&!COLL.grabbed){
     const p=grabIconPos();
     if(Math.hypot(vx-p.x,vy-p.y) < (SET.big?52:44)*dpr/scale + 12){ COLL.grabbed=true; return true; }
+  }
+  {
+    const hh=nearHole();
+    if(hh){
+      const p=hopIconPos(hh);
+      if(Math.hypot(vx-p.x,vy-p.y) < (SET.big?40:32)*dpr/scale + 10){ doHop(); return true; }
+    }
   }
   if(GUST.phase==='warn'||GUST.phase==='blow'){
     const p=leanIconPos();
@@ -1339,6 +1511,7 @@ function update(dt){
       player.grounded=true; player.mode='walk';
       if(BRIDGES[0].collapsed) resetBridge1();
       player.y=groundAt(player.x).y;
+      scarfInit(player.x,player.y-52);
       state.fadeDir=-1;
     }
   } else if(state.fadeDir===-1){
@@ -1353,19 +1526,25 @@ function update(dt){
   cam.x+=(lookX-cam.x)*Math.min(1,dt*2.6);
   cam.y+=(player.y-cam.y)*Math.min(1,dt*2.0);
   const halfW=viewW/2/cam.z;
-  cam.x=Math.max(halfW-60,Math.min(6260-halfW+60,cam.x));
+  cam.x=Math.max(halfW-60,Math.min(12980-halfW+60,cam.x));
 
   PATHT+=dt;
   if(PATHT>=0.4){ PATHT=0; if(PATH.length<2400) PATH.push(player.x,player.y); }
   if(!cine.on&&player.mode==='walk'&&player.grounded){
-    for(const pk of PEEKS){
-      if(!pk.done&&player.x>=pk.trig){ pk.done=true; startTour(pk.pts,''); break; }
+    if(!ACTX.done&&player.x>=5996){
+      ACTX.done=true;
+      const gy=groundAt(6046).y;
+      startTour([{x:6046,y:gy-30,z:1.3,dur:1.6,hold:2.6}],'act2');
+    } else {
+      for(const pk of PEEKS){
+        if(!pk.done&&player.x>=pk.trig){ pk.done=true; startTour(pk.pts,''); break; }
+      }
     }
   }
 
   updateScarf(dt);
 
-  if(!ENDS.on && !state.ended && player.x>=6000){
+  if(!ENDS.on && !state.ended && player.x>=12660){
     ENDS.on=true; ENDS.t=0;
   }
 }
@@ -1389,7 +1568,7 @@ function updateWalk(dt){
     if(a!==0) player.face=Math.sign(a);
     if(onBridge) player.vx+=windNow()*16*dt;
 
-    let nx=Math.max(30,Math.min(6120,player.x+player.vx*dt));
+    let nx=Math.max(30,Math.min(12840,player.x+player.vx*dt));
     const ng=groundAt(nx,player.y);
     if(!ng){ // would step into open air: hold the edge
       player.vx=0;
@@ -1402,6 +1581,13 @@ function updateWalk(dt){
       if(ng.bridge){
         const P=ng.bridge.pts, i=ng.i;
         P[i].y+=26*dt; P[i+1].y+=26*dt;   // weight impulse
+        if(ng.bridge.holes){
+          for(const h of ng.bridge.holes){
+            if(player.x>P[h[0]].x+2 && player.x<P[h[1]+1].x-2){
+              player.grounded=false; player.vy=40; break;
+            }
+          }
+        }
       } else if(ng.solid && !ng.ledge){
         const s=segAt(player.x);
         if(player.x>s[0][0]+36 && player.x<s[s.length-1][0]-36) player.lastSafe=player.x;
@@ -1417,22 +1603,25 @@ function updateWalk(dt){
     player.x+=player.vx*dt;
     player.y+=player.vy*dt;
     const g=groundAt(player.x,player.y);
-    if(g && player.vy>0 && player.y>=g.y-1){
+    const inHole=g&&g.bridge&&g.bridge.holes&&g.bridge.holes.some(h=>
+      player.x>g.bridge.pts[h[0]].x+2 && player.x<g.bridge.pts[h[1]+1].x-2);
+    if(g && !inHole && player.vy>0 && player.y>=g.y-1 && player.y<=g.y+14){
       player.y=g.y; player.vy=0; player.grounded=true;
     }
   }
 }
 function updateClimb(dt){
+  const W=player.wall||WALL;
   const v=axisV();               // -1 = up
   player.vx=0;
   player.y+=v*62*dt;
   player.phase+=Math.abs(v)*dt*5.2;
-  if(player.y<=WALL.yTop+2){     // topped out
-    player.mode='walk'; player.x=WALL.x+14;
+  if(player.y<=W.yTop+2){        // topped out
+    player.mode='walk'; player.x=W.x+14;
     player.y=groundAt(player.x).y; player.grounded=true; player.face=1;
     player.lastSafe=player.x;
-  } else if(player.y>=WALL.yBot-2 && v>0){
-    player.mode='walk'; player.x=WALL.x-12;
+  } else if(player.y>=W.yBot-2 && v>0){
+    player.mode='walk'; player.x=W.x-12;
     player.y=groundAt(player.x).y; player.grounded=true;
   }
 }
@@ -1493,6 +1682,7 @@ function render(){
   drawCanyonMist();
   drawBirds();
   drawAlcove();
+  drawTrace();
   drawCamp();
   drawFires();
   drawShelter();
@@ -1509,6 +1699,7 @@ function render(){
   drawIcons();
   drawLeanIcon();
   drawGrabIcon();
+  drawHopIcon();
   ctx.drawImage(vigCache,0,0,viewW,viewH);
   drawBars();
   drawPad();
@@ -1524,7 +1715,7 @@ function drawTerrain(){
     const s=SEGS[si];
     const x0=s[0][0], y0=s[0][1], xn=s[s.length-1][0], yn=s[s.length-1][1];
     // the high-line segment (D) gets a sheer left face — the climbing wall
-    const lTaper=(si===4)?0:-28, rTaper=(si===2)?0:28;
+    const lTaper=(si===4||si===8)?0:-28, rTaper=(si===2||si===7)?0:28;
     ctx.beginPath();
     ctx.moveTo(x0+lTaper,1400);
     ctx.lineTo(x0+lTaper,y0+((si===4)?0:320));
@@ -1541,14 +1732,16 @@ function drawTerrain(){
   }
   // climbing-wall face detail: grip notches
   ctx.strokeStyle='rgba(232,228,218,.20)'; ctx.lineWidth=1.5;
-  for(let y=WALL.yTop+16;y<WALL.yBot-6;y+=17){
-    ctx.beginPath();
-    ctx.moveTo(WALL.x-1,y); ctx.lineTo(WALL.x-7,y+3);
-    ctx.stroke();
+  for(const W of WALLS){
+    for(let y=W.yTop+16;y<W.yBot-6;y+=17){
+      ctx.beginPath();
+      ctx.moveTo(W.x-1,y); ctx.lineTo(W.x-7,y+3);
+      ctx.stroke();
+    }
   }
 }
 function drawCanyonMist(){
-  const gaps=[[900,975,360],[2100,2650,300],[4600,5000,150]];
+  const gaps=[[900,975,360],[2100,2650,300],[4600,5000,150],[6300,6372,124],[7300,8050,268],[8900,9350,300],[11000,11480,95]];
   for(const [a,b,y] of gaps){
     const gr=ctx.createLinearGradient(0,y+60,0,y+560);
     gr.addColorStop(0,'rgba(141,148,164,0)');
@@ -1584,6 +1777,13 @@ function drawBridges(){
     // planks
     ctx.strokeStyle=PAL.plank; ctx.lineWidth=3.4;
     for(let i=0;i<b.n;i++){
+      if(b.holes&&b.holes.some(h=>i>=h[0]&&i<=h[1])){
+        const P0=P[i];
+        ctx.beginPath();
+        ctx.moveTo(P0.x+1,P0.y+1.5); ctx.lineTo(P0.x+4.5,P0.y+3.8);
+        ctx.stroke();
+        continue;
+      }
       const mx=(P[i].x+P[i+1].x)/2, my=(P[i].y+P[i+1].y)/2;
       const dx=(P[i+1].x-P[i].x), dy=(P[i+1].y-P[i].y);
       const l=Math.hypot(dx,dy)||1;
@@ -1631,6 +1831,7 @@ function drawCamp(){
 function drawCairns(){
   cairn(120,groundAt(120).y);
   cairn(WORLD_END+20,groundAt(WORLD_END+20).y);
+  cairn(12630,groundAt(12630).y);
 }
 function cairn(x,y){
   ctx.fillStyle='#2d3441';
@@ -1705,7 +1906,7 @@ function drawSitter(){
   ctx.beginPath(); ctx.arc(hx-1.2,hy-.5,6.6,Math.PI*.5,Math.PI*1.5,true); ctx.fill();
 }
 function drawClimber(){
-  const p=player, wx=WALL.x;
+  const p=player, wx=(p.wall||WALL).x;
   const hipX=p.x, hipY=p.y-28, shX=p.x+2, shY=p.y-50;
   // legs braced on the wall
   ctx.lineWidth=4.2;
@@ -1825,15 +2026,18 @@ function drawLabel(){
   ctx.textBaseline='top';
   ctx.fillText('HIGHLINE · ACT I',12,10);
   if(TOUR.on&&TOUR.label){
-    const a=TOUR.et<1?TOUR.et:(TOUR.et>5?Math.max(0,1-(TOUR.et-5)/1.2):1);
+    const fadeAt=TOUR.label==='act2'?2.6:5;
+    const a=TOUR.et<1?TOUR.et:(TOUR.et>fadeAt?Math.max(0,1-(TOUR.et-fadeAt)/1.2):1);
     if(a>0){
+      const big=TOUR.label==='act2'?'ACT II':'HIGHLINE';
+      const small=TOUR.label==='act2'?'T H E  C A N Y O N S':'A C T  I  ·  T H E  F O O T H I L L S';
       ctx.textAlign='center';
       ctx.fillStyle='rgba(232,228,218,'+(a*.94)+')';
       ctx.font='300 46px Georgia, serif';
-      ctx.fillText('HIGHLINE',viewW/2,viewH*0.26);
+      ctx.fillText(big,viewW/2,viewH*0.26);
       ctx.font='11px ui-monospace, Menlo, monospace';
       ctx.fillStyle='rgba(200,196,186,'+(a*.8)+')';
-      ctx.fillText('A C T  I  ·  T H E  F O O T H I L L S',viewW/2,viewH*0.26+58);
+      ctx.fillText(small,viewW/2,viewH*0.26+58);
       ctx.textAlign='left';
     }
   }
