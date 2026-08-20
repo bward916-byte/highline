@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
-<title>HIGHLINE — Phase 2: Bridges &amp; Icons</title>
+<title>HIGHLINE — Phase 3: Weather</title>
 <style>
   :root{ --ink:#e8e4da; --bg:#10131a; }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -29,12 +29,13 @@
     margin-bottom:26px;animation:rot 2.2s ease-in-out infinite;}
   @keyframes rot{0%,20%{transform:rotate(0)}55%,80%{transform:rotate(90deg)}100%{transform:rotate(90deg)}}
   #rotate p{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;letter-spacing:.24em;color:#c9c2b2;}
-  #pauseBtn{position:fixed;top:calc(10px + env(safe-area-inset-top));
+  #pauseBtn,#muteBtn{position:fixed;top:calc(10px + env(safe-area-inset-top));
     right:calc(12px + env(safe-area-inset-right));z-index:15;width:44px;height:44px;
     border:1px solid rgba(232,228,218,.28);border-radius:50%;background:rgba(16,19,26,.35);
     color:rgba(232,228,218,.8);font-family:ui-monospace,monospace;font-size:13px;letter-spacing:2px;
     text-indent:2px;cursor:pointer;backdrop-filter:blur(2px);}
-  #pauseBtn:active{background:rgba(232,228,218,.15);}
+  #pauseBtn:active,#muteBtn:active{background:rgba(232,228,218,.15);}
+  #muteBtn{right:calc(64px + env(safe-area-inset-right));font-size:15px;}
   .card-btn{margin-top:34px;padding:13px 34px;border:1px solid rgba(232,228,218,.4);
     background:transparent;color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;
     font-size:12px;letter-spacing:.26em;text-indent:.26em;cursor:pointer;border-radius:2px;}
@@ -51,7 +52,7 @@
 
 <div id="begin" class="overlay">
   <h1>HIGHLINE</h1>
-  <div class="sub">Phase 2 · Bridges &amp; Icons</div>
+  <div class="sub">Phase 3 · Weather</div>
   <div class="tap">TAP TO BEGIN</div>
   <div class="hint">pad: move · tap icons to act &nbsp;·&nbsp; keys: ←/→ move, ↑/↓ climb, space = action</div>
 </div>
@@ -68,12 +69,13 @@
   <div class="stack">
     <div class="sub" style="margin-bottom:14px;">CHAPTER</div>
     <h1 style="font-size:40px;letter-spacing:.4em;text-indent:.4em;">I</h1>
-    <div class="sub" style="margin-top:14px;">Two crossings behind you · Phase 2</div>
+    <div class="sub" style="margin-top:14px;">Two crossings behind you · Phase 3</div>
     <button class="card-btn" id="againBtn">WALK IT AGAIN</button>
   </div>
 </div>
 
 <button id="pauseBtn" class="hidden">‖</button>
+<button id="muteBtn" class="hidden">♪</button>
 
 <script>
 'use strict';
@@ -203,7 +205,8 @@ function bridgeUpdate(b,dt,t){
     const p=P[i]; if(p.pin) continue;
     const vx=(p.x-p.px)*0.992, vy=(p.y-p.py)*0.992;
     p.px=p.x; p.py=p.y;
-    const wind=Math.sin(t*1.05+i*0.55)*22 + Math.sin(t*2.6+i*0.21)*9;
+    const wf=0.35+WX.wind*1.5+WX.gust*2.2;
+    const wind=(Math.sin(t*1.05+i*0.55)*22+Math.sin(t*2.6+i*0.21)*9)*wf;
     p.x+=vx; p.y+=vy + (260+wind)*dt*dt;
   }
   for(let k=0;k<10;k++){
@@ -229,6 +232,200 @@ function bridgeSurface(b,x){
   return null;
 }
 const BRIDGES=[ makeBridge(2100,2650,34,26), makeBridge(4600,5000,30,20) ];
+
+/* ---------- weather state machine ---------- */
+const WX={wind:.25,rain:0,snow:0,fog:.05,gust:0,gustT:0,nextGust:5,gustLen:0,gustAmp:0,dir:1};
+let fogDrift=0;
+function wxTarget(x){
+  const Z=[            //  x   wind rain snow fog
+    [   0,.25,0  ,0  ,.05],
+    [ 900,.45,0  ,0  ,.15],
+    [1480,.50,0  ,0  ,.18],
+    [1750,.62,.85,0  ,.28],
+    [2100,.75,.50,0  ,.38],
+    [2650,.42,.06,0  ,.14],
+    [3000,.40,0  ,0  ,.10],
+    [3400,.90,0  ,.28,.15],
+    [4600,.88,0  ,.55,.22],
+    [5080,.35,0  ,.75,.10],
+    [6100,.35,0  ,.75,.10]
+  ];
+  for(let i=1;i<Z.length;i++){
+    if(x<=Z[i][0]){
+      const a=Z[i-1],b=Z[i],t=(x-a[0])/(b[0]-a[0]);
+      const L=j=>a[j]+(b[j]-a[j])*t;
+      return {wind:L(1),rain:L(2),snow:L(3),fog:L(4)};
+    }
+  }
+  const l=Z[Z.length-1];
+  return {wind:l[1],rain:l[2],snow:l[3],fog:l[4]};
+}
+function wxUpdate(dt){
+  const tg=wxTarget(player.x);
+  WX.wind+=(tg.wind-WX.wind)*Math.min(1,dt*.50);
+  WX.rain+=(tg.rain-WX.rain)*Math.min(1,dt*.55);
+  WX.snow+=(tg.snow-WX.snow)*Math.min(1,dt*.55);
+  WX.fog +=(tg.fog -WX.fog )*Math.min(1,dt*.45);
+  WX.gustT+=dt;
+  if(WX.gustT>=WX.nextGust){
+    WX.gustT=0; WX.nextGust=6+Math.random()*8;
+    WX.gustLen=1.8+Math.random()*1.6; WX.gustAmp=.5+Math.random()*.5;
+  }
+  WX.gust=(WX.gustT<WX.gustLen)
+    ? Math.sin(WX.gustT/WX.gustLen*Math.PI)*WX.gustAmp : 0;
+  fogDrift+=windNow()*dt*2;
+}
+function windNow(){
+  return WX.dir*(WX.wind*(0.6+0.4*Math.sin(state.t*0.6)+0.18*Math.sin(state.t*2.1))+WX.gust);
+}
+
+/* ---------- pooled particles: rain / snow / splash ---------- */
+const PMAX=520, PARTS=[];
+for(let i=0;i<PMAX;i++) PARTS.push({on:false});
+let pCursor=0;
+const spawnAcc={rain:0,snow:0};
+function pSpawn(o){
+  for(let k=0;k<PMAX;k++){
+    pCursor=(pCursor+1)%PMAX;
+    const p=PARTS[pCursor];
+    if(!p.on){ Object.assign(p,o); p.on=true; return; }
+  }
+}
+function partsUpdate(dt){
+  const w=windNow();
+  const halfW=viewW/2/cam.z+60;
+  const topY=cam.y-(viewH*0.66)/cam.z-30;
+  spawnAcc.rain+=WX.rain*170*dt;
+  while(spawnAcc.rain>=1){ spawnAcc.rain--;
+    pSpawn({t:'r',x:cam.x+(Math.random()*2-1)*halfW+w*40,y:topY,
+      vx:w*70+(Math.random()*20-10),vy:520+Math.random()*140,life:3});
+  }
+  spawnAcc.snow+=WX.snow*72*dt;
+  while(spawnAcc.snow>=1){ spawnAcc.snow--;
+    const d=Math.random();
+    pSpawn({t:'s',x:cam.x+(Math.random()*2-1)*halfW,y:topY,
+      vx:0,vy:26+d*40,d,ph:Math.random()*6.28,life:14});
+  }
+  for(const p of PARTS){
+    if(!p.on) continue;
+    p.life-=dt;
+    if(p.life<=0){ p.on=false; continue; }
+    if(p.t==='r'){
+      p.x+=p.vx*dt; p.y+=p.vy*dt;
+      const g=groundAt(p.x);
+      if(g&&p.y>=g.y){ p.on=false; pSpawn({t:'x',x:p.x,y:g.y,life:.14}); }
+      else if(p.y>cam.y+560) p.on=false;
+    } else if(p.t==='s'){
+      p.ph+=dt*1.7;
+      p.x+=(w*34*(0.4+p.d*0.8)+Math.sin(p.ph)*9)*dt;
+      p.y+=p.vy*dt;
+      const g=groundAt(p.x);
+      if((g&&p.y>=g.y-1)||p.y>cam.y+560) p.on=false;
+    }
+  }
+}
+function partsDraw(){
+  for(const p of PARTS){
+    if(!p.on) continue;
+    if(p.t==='r'){
+      ctx.strokeStyle='rgba(190,205,224,.5)'; ctx.lineWidth=1.1;
+      ctx.beginPath(); ctx.moveTo(p.x,p.y);
+      ctx.lineTo(p.x-p.vx*0.022,p.y-p.vy*0.022); ctx.stroke();
+    } else if(p.t==='s'){
+      ctx.fillStyle='rgba(236,240,248,'+(0.35+p.d*0.45)+')';
+      ctx.beginPath(); ctx.arc(p.x,p.y,0.9+p.d*1.5,0,6.284); ctx.fill();
+    } else {
+      ctx.strokeStyle='rgba(190,205,224,'+(p.life*3)+')'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(p.x-2,p.y-1); ctx.lineTo(p.x-3.5,p.y-3);
+      ctx.moveTo(p.x+2,p.y-1); ctx.lineTo(p.x+3.5,p.y-3); ctx.stroke();
+    }
+  }
+}
+
+/* ---------- pines that read the wind ---------- */
+const TREES=[210,430,640,1150,1330,1620,2830,3080,5250,5600];
+function drawTrees(){
+  const w=windNow();
+  for(const x of TREES){
+    const g=groundAt(x); if(!g) continue;
+    const y=g.y, h=34+((x*7)%13);
+    const sway=w*4+Math.sin(state.t*1.3+x)*Math.abs(w)*1.5;
+    ctx.fillStyle='#20262f'; ctx.strokeStyle='#20262f'; ctx.lineWidth=3; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+sway*.4,y-h*.45); ctx.stroke();
+    for(let i=0;i<3;i++){
+      const ty=y-h*.30-i*h*.22, s=(1-i*.26)*13, ox=sway*(0.35+i*0.32);
+      ctx.beginPath();
+      ctx.moveTo(x+ox-s,ty); ctx.lineTo(x+ox+s,ty); ctx.lineTo(x+ox+sway*.25,ty-h*.34);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+}
+
+/* ---------- drifting fog banks ---------- */
+function makeFog(seed){
+  const w=900,h=220,c=document.createElement('canvas'); c.width=w; c.height=h;
+  const g=c.getContext('2d');
+  for(let i=0;i<26;i++){
+    const x=(Math.sin(seed*3+i*2.7)*.5+.5)*w, y=(Math.sin(seed*7+i*1.3)*.5+.5)*h;
+    const r=60+((i*37)%80);
+    const gr=g.createRadialGradient(x,y,0,x,y,r);
+    gr.addColorStop(0,'rgba(196,203,216,.10)');
+    gr.addColorStop(1,'rgba(196,203,216,0)');
+    g.fillStyle=gr; g.fillRect(x-r,y-r,r*2,r*2);
+  }
+  return c;
+}
+const FOGS=[{img:makeFog(1),f:.55,sp:9},{img:makeFog(2),f:.75,sp:16}];
+function drawFog(){
+  if(WX.fog<=0.01) return;
+  const bleed=(viewW/cam.z-viewW)/2+20;
+  ctx.globalAlpha=Math.min(1,WX.fog*1.4);
+  for(const F of FOGS){
+    const w=F.img.width;
+    let ox=((-cam.x*F.f - fogDrift*F.sp)%w); if(ox>0)ox-=w;
+    const oy=viewH*0.42+(cam.y-300)*F.f*0.3;
+    for(let x=ox-bleed-w;x<viewW+bleed;x+=w) ctx.drawImage(F.img,x,oy);
+  }
+  ctx.globalAlpha=1;
+}
+function drawWeatherTint(){
+  if(WX.rain>0.02){ ctx.fillStyle='rgba(22,28,40,'+(WX.rain*.26)+')'; ctx.fillRect(0,0,viewW,viewH); }
+  if(WX.snow>0.02){ ctx.fillStyle='rgba(214,221,234,'+(WX.snow*.07)+')'; ctx.fillRect(0,0,viewW,viewH); }
+}
+
+/* ---------- procedural wind & rain audio ---------- */
+let AC=null, ANodes=null, muted=false;
+function audioInit(){
+  if(AC) return;
+  try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }
+  catch(e){ return; }
+  const len=AC.sampleRate*2;
+  const buf=AC.createBuffer(1,len,AC.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  const master=AC.createGain(); master.gain.value=.9; master.connect(AC.destination);
+  function voice(freq,q){
+    const src=AC.createBufferSource(); src.buffer=buf; src.loop=true;
+    const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=q;
+    const g=AC.createGain(); g.gain.value=0;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+    return {f,g};
+  }
+  const rs=AC.createBufferSource(); rs.buffer=buf; rs.loop=true; rs.playbackRate.value=1.7;
+  const hf=AC.createBiquadFilter(); hf.type='highpass'; hf.frequency.value=2600;
+  const rg=AC.createGain(); rg.gain.value=0;
+  rs.connect(hf); hf.connect(rg); rg.connect(master); rs.start();
+  ANodes={master, low:voice(160,.7), mid:voice(420,.9), rain:rg};
+}
+function audioUpdate(){
+  if(!AC||!ANodes) return;
+  const w=Math.abs(windNow()), t=AC.currentTime;
+  ANodes.low.g.gain.setTargetAtTime(muted?0:Math.min(.5,.05+w*.34),t,.4);
+  ANodes.mid.g.gain.setTargetAtTime(muted?0:Math.min(.34,w*w*.3),t,.25);
+  ANodes.rain.gain.setTargetAtTime(muted?0:WX.rain*.16,t,.6);
+  ANodes.low.f.frequency.setTargetAtTime(140+w*160,t,.5);
+  ANodes.mid.f.frequency.setTargetAtTime(380+w*420+Math.sin(state.t*.4)*60,t,.5);
+}
 
 /* ---------- parallax ---------- */
 function makeRidge(color,base,amp,seed){
@@ -351,6 +548,7 @@ function resetChapter(){
   scarfInit(player.x,player.y-52);
   state.ended=false; state.t=0; state.fade=0; state.fadeDir=0;
   cine.on=false; cine.bar=0;
+  for(const p of PARTS) p.on=false;
   document.getElementById('endCard').classList.add('hidden');
 }
 
@@ -407,8 +605,11 @@ function w2s(wx,wy){
 /* ---------- update ---------- */
 function update(dt){
   state.t+=dt;
+  wxUpdate(dt);
   for(const b of BRIDGES) bridgeUpdate(b,dt,state.t);
   smokeUpdate(dt);
+  partsUpdate(dt);
+  audioUpdate();
 
   if(cine.on){
     cine.t+=dt;
@@ -476,6 +677,7 @@ function updateWalk(dt){
     const dv=target-player.vx, mdv=ACCEL*dt;
     player.vx+=Math.max(-mdv,Math.min(mdv,dv));
     if(a!==0) player.face=Math.sign(a);
+    if(onBridge) player.vx+=windNow()*16*dt;
 
     let nx=Math.max(30,Math.min(WORLD_END+80,player.x+player.vx*dt));
     const ng=groundAt(nx);
@@ -500,6 +702,7 @@ function updateWalk(dt){
     // airborne
     player.vy+=GRAV*dt;
     player.vx+=a*ACCEL*0.4*dt;
+    player.vx+=windNow()*8*dt;
     player.vx=Math.max(-RUN*1.2,Math.min(RUN*1.2,player.vx));
     player.x+=player.vx*dt;
     player.y+=player.vy*dt;
@@ -526,7 +729,7 @@ function updateClimb(dt){
 function updateScarf(dt){
   const n=neckPos();
   scarf[0].x=n.x; scarf[0].y=n.y; scarf[0].px=n.x; scarf[0].py=n.y;
-  const breeze=Math.sin(state.t*0.7)*26+Math.sin(state.t*2.3)*12;
+  const breeze=windNow()*95+Math.sin(state.t*2.3)*10;
   scarfUpdate(dt,-player.vx*2.2+breeze-player.face*18);
 }
 function neckPos(){
@@ -571,15 +774,19 @@ function render(){
   ctx.save();
   ctx.translate(viewW/2-cam.x, viewH*0.66-cam.y);
   drawTerrain();
+  drawTrees();
   drawCanyonMist();
   drawCamp();
   drawBridges();
   drawCairns();
   drawFigure();
   drawScarf();
+  partsDraw();
   ctx.restore();
+  drawFog();
   ctx.restore();
 
+  drawWeatherTint();
   drawIcons();
   ctx.drawImage(vigCache,0,0,viewW,viewH);
   drawBars();
@@ -685,7 +892,7 @@ function drawCamp(){
   // smoke wisps
   for(const s of SMOKE){
     const k=s.t/6;
-    const sx=x+Math.sin(s.t*1.7+k*8)*6*k + k*10;
+    const sx=x+Math.sin(s.t*1.7+k*8)*6*k + k*(10+windNow()*34);
     const sy=y-6-k*66;
     ctx.fillStyle=`rgba(200,204,214,${(1-k)*.16})`;
     ctx.beginPath(); ctx.arc(sx,sy,2+k*7,0,Math.PI*2); ctx.fill();
@@ -860,7 +1067,7 @@ function drawLabel(){
   ctx.fillStyle='rgba(232,228,218,.30)';
   ctx.font='10px ui-monospace, Menlo, monospace';
   ctx.textBaseline='top';
-  ctx.fillText('HIGHLINE · P2 BRIDGES & ICONS',12,10);
+  ctx.fillText('HIGHLINE · P3 WEATHER',12,10);
 }
 
 /* ---------- loop ---------- */
@@ -880,11 +1087,15 @@ function frame(now){
 const beginEl=document.getElementById('begin');
 const pausedEl=document.getElementById('paused');
 const pauseBtn=document.getElementById('pauseBtn');
+const muteBtn=document.getElementById('muteBtn');
+muteBtn.addEventListener('click',()=>{ muted=!muted; muteBtn.textContent=muted?'✕':'♪'; });
 beginEl.addEventListener('pointerup',()=>{
   if(state.begun) return;
   state.begun=true;
   beginEl.classList.add('hidden');
   pauseBtn.classList.remove('hidden');
+  muteBtn.classList.remove('hidden');
+  audioInit(); if(AC&&AC.resume) AC.resume();
   document.documentElement.requestFullscreen?.().then(()=>{
     screen.orientation?.lock?.('landscape').catch(()=>{});
   }).catch(()=>{});
