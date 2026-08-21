@@ -109,8 +109,8 @@
    ========================================================================= */
 
 const VIEW_H=540, MAX_ASPECT=21/9, STEP=1/60;
-const RUN=150, ACCEL=620, GRAV=640, JUMP_VY=-258;
-const WORLD_END=5900;
+const RUN=132, ACCEL=620, GRAV=640, JUMP_VY=-258;
+const WORLD_END=8600;
 
 const PAL={
   skyTop:'#151a26', skyMid:'#3a4356', skyLow:'#8d94a4', horizon:'#cbb98f',
@@ -156,11 +156,11 @@ function buildSky(){
   skyGold=mk('#2a2438','#7a5a4a','#caa06a','#f2d9a4');
 }
 function drawSky(){
-  const ax=state.begun?player.x:2360;
+  const ax=state.begun?player.x:3260;
   const k=Math.max(0,Math.min(1,(ax-2600)/2200));
   ctx.drawImage(skyWarm,0,0,viewW,viewH);
   if(k>0){ ctx.globalAlpha=k; ctx.drawImage(skyCold,0,0,viewW,viewH); ctx.globalAlpha=1; }
-  const k2=Math.max(0,Math.min(1,(ax-17300)/900));
+  const k2=Math.max(0,Math.min(1,(ax-25900)/900));
   if(k2>0){ ctx.globalAlpha=k2; ctx.drawImage(skyGold,0,0,viewW,viewH); ctx.globalAlpha=1; }
 }
 function buildVignette(){
@@ -177,43 +177,43 @@ const SEGS=[
   [[0,430],[260,430],[520,400],[760,372],[900,360]],
   // (gap 1: jump, 900..980)
   // B — approach to first canyon; camp at 1500
-  [[975,352],[1200,340],[1450,352],[1700,320],[1900,306],[2100,298]],
+  [[975,352],[1200,340],[1450,352],[1650,344],[1900,330],[2150,342],[2380,326],[2600,320],[2800,306],[3000,298]],
   // (canyon 1: BRIDGE, 2100..2650)
   // C — to the cliff base
-  [[2650,296],[2900,304],[3150,286],[3400,282]],
+  [[3550,296],[3800,304],[4050,286],[4300,282]],
   // (cliff at 3400: climb 282 -> 176)
   // D — the high line
-  [[3400,176],[3650,168],[3900,178],[4150,152],[4400,160],[4600,148]],
+  [[4300,176],[4550,168],[4850,180],[5150,164],[5480,176],[5800,178],[6050,152],[6300,160],[6500,148]],
   // (canyon 2: BRIDGE, 4600..5000)
   // E — end
-  [[5000,150],[5250,136],[5500,142],[5750,120],[6300,124]],
+  [[6900,150],[7150,136],[7420,128],[7700,140],[7950,130],[8200,142],[8450,120],[9000,124]],
   // ============ ACT II · THE CANYONS ============
   // (gap: jump, 6300..6372)
   // F — the descent out of the snow
-  [[6372,130],[6600,150],[6850,190],[7100,235],[7300,262]],
+  [[9072,130],[9300,150],[9650,168],[10000,182],[10350,172],[10650,190],[10900,235],[11100,262]],
   // (canyon 3: the LONG bridge, 7300..8050)
   // G — canyon country; traveler's trace at 8300; hidden alcove below 8890
-  [[8050,268],[8300,286],[8550,278],[8750,296],[8900,300]],
+  [[11850,268],[12100,286],[12420,296],[12750,282],[13000,294],[13250,278],[13450,296],[13600,300]],
   // (canyon 4: the DAMAGED bridge, 8900..9350)
   // H — climbing back up to the rim; wall 2 at 10200
-  [[9350,302],[9600,282],[9850,300],[10050,252],[10200,200]],
+  [[14050,302],[14300,282],[14620,290],[14950,304],[15200,288],[15450,300],[15650,252],[15800,200]],
   // I — the rim
-  [[10200,110],[10420,102],[10650,112],[10850,96],[11000,95]],
+  [[15800,110],[16020,102],[16250,112],[16450,96],[16600,95]],
   // (canyon 5: windy crossing, 11000..11480)
   // J — the far ascent, to the second light
-  [[11480,95],[11700,80],[11950,88],[12150,60],[12400,44],[12660,32],[13040,30]],
+  [[17080,95],[17300,80],[17600,72],[17920,86],[18200,76],[18450,88],[18650,60],[18900,44],[19160,32],[19540,30]],
   // ============ ACT III · THE SUMMIT ============
   // (gap: jump, 13040..13112)
   // K — above the treeline; the whiteout field
-  [[13112,36],[13350,10],[13600,-8],[13850,-32],[14150,-44],[14500,-56],[14900,-72],[15200,-64],[15500,-88]],
+  [[19612,36],[19850,10],[20100,-8],[20450,-18],[20800,-4],[21150,-22],[21450,-32],[21750,-44],[22100,-56],[22500,-72],[22800,-64],[23100,-88]],
   // (canyon 6: windy crossing, 15500..15980; hidden alcove below the near rim)
   // M — the shoulder; the avalanche passes below
-  [[15980,-90],[16200,-104],[16450,-96],[16700,-124],[17000,-150],[17300,-196],[17600,-260]],
+  [[23580,-90],[23800,-104],[24050,-96],[24350,-108],[24700,-92],[25000,-116],[25300,-124],[25600,-150],[25900,-196],[26200,-260]],
   // O — the crest, to the summit
-  [[17600,-360],[17850,-388],[18100,-402],[18310,-416],[18600,-416]]
+  [[26200,-360],[26450,-388],[26700,-402],[26910,-416],[27200,-416]]
 ];
-const WALL={x:3400, yTop:176, yBot:282};
-const WALLS=[WALL,{x:10200,yTop:110,yBot:200},{x:17600,yTop:-360,yBot:-260}];
+const WALL={x:4300, yTop:176, yBot:282};
+const WALLS=[WALL,{x:15800,yTop:110,yBot:200},{x:26200,yTop:-360,yBot:-260}];
 
 function segAt(x){
   for(const s of SEGS) if(x>=s[0][0] && x<=s[s.length-1][0]) return s;
@@ -292,9 +292,9 @@ function bridgeSurface(b,x){
   }
   return null;
 }
-const BRIDGES=[ makeBridge(2100,2650,34,26), makeBridge(4600,5000,30,20),
-  makeBridge(7300,8050,55,34), makeBridge(8900,9350,26,22), makeBridge(11000,11480,30,22),
-  makeBridge(15500,15980,32,22) ];
+const BRIDGES=[ makeBridge(3000,3550,34,26), makeBridge(6500,6900,30,20),
+  makeBridge(11100,11850,55,34), makeBridge(13600,14050,12,22), makeBridge(16600,17080,30,22),
+  makeBridge(23100,23580,32,22) ];
 BRIDGES[3].holes=[[6,7],[12,13],[17,18]];
 BRIDGES[4].windy=true;
 BRIDGES[5].windy=true;
@@ -307,31 +307,31 @@ function wxTarget(x){
     [   0,.25,0  ,0  ,.05,0],
     [ 900,.45,0  ,0  ,.15,0],
     [1480,.50,0  ,0  ,.18,0],
-    [1750,.62,.85,0  ,.28,0],
-    [2100,.75,.50,0  ,.38,0],
-    [2650,.42,.06,0  ,.14,0],
-    [3000,.40,0  ,0  ,.10,0],
-    [3400,.92,.55,0  ,.20,1],
-    [4600,.96,.62,0  ,.26,1],
-    [5080,.35,0  ,.75,.10,0],
-    [6100,.35,0  ,.70,.12,0],
-    [6600,.45,0  ,.30,.22,0],
-    [7300,.50,0  ,0  ,.55,0],
-    [8050,.48,.15,0  ,.45,0],
-    [8900,.55,.25,0  ,.50,0],
-    [9350,.50,0  ,0  ,.35,0],
-    [10200,.65,0 ,0  ,.25,0],
-    [11000,.85,.30,0 ,.30,0],
-    [11480,.60,0 ,.15,.20,0],
-    [12300,.40,0 ,.45,.12,0],
-    [13000,.35,0 ,.60,.10,0],
-    [13112,.45,0 ,.55,.15,0],
-    [14150,.50,0 ,1.0,.35,0],
-    [15450,.50,0 ,.60,.20,0],
-    [15980,.78,0 ,.40,.20,0],
-    [16800,.50,0 ,.40,.12,0],
-    [17600,.28,0 ,.22,.06,0],
-    [18600,.18,0 ,.12,.04,0]
+    [2650,.62,.85,0  ,.28,0],
+    [3000,.75,.50,0  ,.38,0],
+    [3550,.42,.06,0  ,.14,0],
+    [3900,.40,0  ,0  ,.10,0],
+    [4300,.92,.55,0  ,.20,1],
+    [6500,.96,.62,0  ,.26,1],
+    [6980,.35,0  ,.75,.10,0],
+    [8800,.35,0  ,.70,.12,0],
+    [9300,.45,0  ,.30,.22,0],
+    [11100,.50,0 ,0  ,.55,0],
+    [11850,.48,.15,0 ,.45,0],
+    [13600,.55,.25,0 ,.50,0],
+    [14050,.50,0 ,0  ,.35,0],
+    [15800,.65,0 ,0  ,.25,0],
+    [16600,.85,.30,0 ,.30,0],
+    [17080,.60,0 ,.15,.20,0],
+    [18800,.40,0 ,.45,.12,0],
+    [19500,.35,0 ,.60,.10,0],
+    [19612,.45,0 ,.55,.15,0],
+    [21750,.50,0 ,1.0,.35,0],
+    [23050,.50,0 ,.60,.20,0],
+    [23580,.78,0 ,.40,.20,0],
+    [25400,.50,0 ,.40,.12,0],
+    [26200,.28,0 ,.22,.06,0],
+    [27200,.18,0 ,.12,.04,0]
   ];
   for(let i=1;i<Z.length;i++){
     if(x<=Z[i][0]){
@@ -344,7 +344,7 @@ function wxTarget(x){
   return {wind:l[1],rain:l[2],snow:l[3],fog:l[4],storm:l[5]};
 }
 function wxUpdate(dt){
-  const tg=wxTarget(TOUR.on?cam.x:(state.begun?player.x:2360));
+  const tg=wxTarget(TOUR.on?cam.x:(state.begun?player.x:3260));
   WX.wind+=(tg.wind-WX.wind)*Math.min(1,dt*.50);
   WX.rain+=(tg.rain-WX.rain)*Math.min(1,dt*.55);
   WX.snow+=(tg.snow-WX.snow)*Math.min(1,dt*.55);
@@ -461,7 +461,7 @@ function partsDraw(){
 }
 
 /* ---------- pines that read the wind ---------- */
-const TREES=[210,430,640,1150,1330,1620,2830,3080,5250,5600,6480,6900,8200,8620,9640,10520,11720,12120];
+const TREES=[210,430,640,1150,1330,1620,2300,3730,3980,7150,8300,9180,9800,10150,10700,12000,13320,14340,16120,17320,18620];
 function drawTrees(){
   const w=windNow();
   const vis=viewW/cam.z*0.62+90;
@@ -562,20 +562,13 @@ function GWD(){ return SET.relaxed?2.0:1.05; }
 /* ---------- cinematic camera tours (flyover + POI peeks) ---------- */
 const TOUR={on:false,pts:[],i:0,t:0,et:0,phase:'move',fx:0,fy:0,fz:1,label:''};
 const OPENING=[
-  {x:6046,y: 92,z:.95,dur:0.01,hold:1.8},
-  {x:4780,y:158,z:.80,dur:2.6, hold:0.7},
-  {x:2375,y:300,z:.72,dur:3.0, hold:0.9},
-  {x:1502,y:352,z:.95,dur:2.2, hold:0.8},
-  {x: 200,y:430,z:1.0,dur:2.4, hold:0.2}
+  {x: 520,y:400,z:.90,dur:0.01,hold:0.6},
+  {x:3275,y:300,z:.70,dur:2.6, hold:0.8},
+  {x:5400,y:172,z:.78,dur:2.4, hold:0.5},
+  {x:8746,y: 95,z:.85,dur:2.6, hold:1.2},
+  {x: 200,y:430,z:1.0,dur:2.6, hold:0.2}
 ];
-const PEEKS=[
-  {trig:2030,done:false,pts:[{x:2390,y:305,z:.78,dur:1.7,hold:1.3}]},
-  {trig:3444,done:false,pts:[{x:4340,y:158,z:.82,dur:1.9,hold:1.3}]},
-  {trig:6430,done:false,pts:[{x:7675,y:275,z:.60,dur:2.0,hold:1.4}]},
-  {trig:8770,done:false,pts:[{x:9120,y:300,z:.80,dur:1.6,hold:1.3}]},
-  {trig:13170,done:false,pts:[{x:14650,y:-50,z:.80,dur:1.8,hold:1.3}]},
-  {trig:16860,done:false,pts:[{x:18260,y:-400,z:.72,dur:2.0,hold:1.5}]}
-];
+const PEEKS=[];   // POI peeks retired: each act opens with a full scroll-through instead
 function startTour(pts,label){
   TOUR.on=true; TOUR.pts=pts; TOUR.i=0; TOUR.t=0; TOUR.et=0;
   TOUR.phase='move'; TOUR.label=label||'';
@@ -614,19 +607,19 @@ const PATH=[]; let PATHT=0;
 function endsUpdate(dt){
   ENDS.t+=dt;
   cine.bar=Math.min(1,cine.bar+dt*1.6);
-  if(player.x<18288){
+  if(player.x<26888){
     player.vx=56; player.face=1;
     player.x+=56*dt;
     const g=groundAt(player.x,player.y); if(g) player.y=g.y;
     player.phase+=56*dt*0.085;
   } else player.vx=0;
   if(ENDS.t<4.4){
-    const gy=groundAt(18310).y;
-    cam.x+=(18306-cam.x)*Math.min(1,dt*1.6);
+    const gy=groundAt(26910).y;
+    cam.x+=(26906-cam.x)*Math.min(1,dt*1.6);
     cam.y+=((gy-28)-cam.y)*Math.min(1,dt*1.6);
     cam.z+=(1.35-cam.z)*Math.min(1,dt*1.1);
   } else {
-    cam.x+=(17950-cam.x)*Math.min(1,dt*0.7);
+    cam.x+=(26550-cam.x)*Math.min(1,dt*0.7);
     cam.y+=((-300)-cam.y)*Math.min(1,dt*0.7);
     cam.z+=(0.55-cam.z)*Math.min(1,dt*0.6);
   }
@@ -648,7 +641,7 @@ function drawPathTrace(){
   if(!c||!c.getContext) return;
   const g=c.getContext('2d'), W=c.width, H=c.height;
   g.clearRect(0,0,W,H);
-  const X=x=>x/18600*(W-16)+8, Y=y=>(y+440)/980*(H-14)+7;
+  const X=x=>x/27200*(W-16)+8, Y=y=>(y+440)/980*(H-14)+7;
   g.strokeStyle='#3a4253'; g.lineWidth=1.5; g.lineJoin='round';
   for(const s of SEGS){
     g.beginPath();
@@ -669,15 +662,15 @@ function drawPathTrace(){
     g.stroke();
   }
   g.fillStyle='#e8c46e';
-  if(MEM.found){ g.beginPath(); g.arc(X(2712),Y(470),2.6,0,6.283); g.fill(); }
-  if(MEM2.found){ g.beginPath(); g.arc(X(8830),Y(520),2.6,0,6.283); g.fill(); }
-  if(MEM3.found){ g.beginPath(); g.arc(X(15422),Y(150),2.6,0,6.283); g.fill(); }
-  g.beginPath(); g.arc(X(6046),Y(94),2.4,0,6.283); g.fill();
-  g.beginPath(); g.arc(X(12706),Y(6),2.4,0,6.283); g.fill();
-  g.beginPath(); g.arc(X(18310),Y(-410),2.8,0,6.283); g.fill();
+  if(MEM.found){ g.beginPath(); g.arc(X(3612),Y(470),2.6,0,6.283); g.fill(); }
+  if(MEM2.found){ g.beginPath(); g.arc(X(13530),Y(520),2.6,0,6.283); g.fill(); }
+  if(MEM3.found){ g.beginPath(); g.arc(X(23022),Y(150),2.6,0,6.283); g.fill(); }
+  g.beginPath(); g.arc(X(8746),Y(94),2.4,0,6.283); g.fill();
+  g.beginPath(); g.arc(X(19206),Y(6),2.4,0,6.283); g.fill();
+  g.beginPath(); g.arc(X(26910),Y(-410),2.8,0,6.283); g.fill();
 }
 function drawShelter(){
- for(const x of [6046,12706]){
+ for(const x of [8746,19206]){
   const gr0=groundAt(x); if(!gr0) continue;
   if(Math.abs(x-cam.x)>viewW/cam.z*0.75+140) continue;
   const y=gr0.y;
@@ -706,7 +699,7 @@ function drawShelter(){
   for(let i=1;i<=5;i++)
     ctx.lineTo(x-14+i*4.4, y-26+Math.sin(state.t*3.4+i*1.1)*2.6+i*0.9);
   ctx.stroke();
-  if(x>12000){
+  if(x>15000){
     ctx.strokeStyle='rgba(20,24,32,.5)'; ctx.lineWidth=2.4;
     for(let i=0;i<5;i++){
       const px=x+34+i*15;
@@ -730,7 +723,7 @@ function nearHole(){
 }
 function doHop(){
   if(!player.grounded||player.mode!=='walk') return;
-  player.grounded=false; player.vy=-180;
+  player.grounded=false; player.vy=-215;
   player.vx=player.face*168;
 }
 function hopIconPos(h){ return w2s((h.x0+h.x1)/2, player.y-92); }
@@ -763,12 +756,12 @@ function drawHopIcon(){
 
 /* ---------- whiteout event ---------- */
 const WOUT={a:0};
-const WAYL=[14500,14900,15300];
+const WAYL=[22100,22500,22900];
 function woutUpdate(dt){
   const x=player.x;
   let t=0;
-  if(x>14150&&x<15450){
-    const inl=Math.min(1,(x-14150)/150), outl=Math.min(1,(15450-x)/150);
+  if(x>21750&&x<23050){
+    const inl=Math.min(1,(x-21750)/150), outl=Math.min(1,(23050-x)/150);
     t=.92*Math.min(inl,outl);
   }
   WOUT.a+=(t-WOUT.a)*Math.min(1,dt*.9);
@@ -814,7 +807,7 @@ function avaUpdate(dt){
 }
 function drawAva(){
   if(!AVA.on) return;
-  const front=15380+AVA.t*300;
+  const front=22980+AVA.t*300;
   for(let k=0;k<7;k++){
     const bx=front-k*110, by=40+Math.sin(AVA.t*3+k)*18+k*8;
     const r=70+k*16+Math.sin(AVA.t*5+k*2)*8;
@@ -827,7 +820,7 @@ function drawAva(){
 
 /* ---------- the summit: the traveler, the lantern, the dawn ---------- */
 function drawSummit(){
-  const x=18310, g0=groundAt(x); if(!g0) return;
+  const x=26910, g0=groundAt(x); if(!g0) return;
   if(Math.abs(x-cam.x)>viewW/cam.z*0.85+220) return;
   const y=g0.y;
   cairn(x-26,y);
@@ -870,7 +863,7 @@ function drawSummit(){
 const ACTX={done:false};
 const ACTX2={done:false};
 function drawTrace(){
-  const x=8300;
+  const x=12100;
   if(Math.abs(x-cam.x)>viewW/cam.z*0.7+80) return;
   const g=groundAt(x); if(!g) return; const y=g.y;
   ctx.strokeStyle=PAL.rope; ctx.lineWidth=2;
@@ -904,7 +897,7 @@ function collUpdate(dt){
   if(COLL.state==='armed'){
     if(player.mode==='walk'&&player.grounded){
       const cg=groundAt(player.x,player.y);
-      if(cg&&cg.bridge===BRIDGES[0]&&player.x>=2430){
+      if(cg&&cg.bridge===BRIDGES[0]&&player.x>=3330){
         COLL.state='warn'; COLL.t=1.0; snap(.5);
       }
     }
@@ -956,14 +949,14 @@ function updateRopeClimb(dt){
   player.x=a.x+(b.x-a.x)*t; player.y=a.y+(b.y-a.y)*t;
   player.phase+=Math.abs(v)*dt*4.5;
   if(COLL.ci>=B.n-1.2){
-    player.mode='walk'; player.x=2662;
-    player.y=groundAt(2662).y; player.grounded=true;
-    player.face=1; player.lastSafe=2662;
+    player.mode='walk'; player.x=3562;
+    player.y=groundAt(3562).y; player.grounded=true;
+    player.face=1; player.lastSafe=3562;
     COLL.state='done';
   }
 }
 function resetBridge1(){
-  BRIDGES[0]=makeBridge(2100,2650,34,26);
+  BRIDGES[0]=makeBridge(3000,3550,34,26);
   COLL.state='armed'; COLL.grabbed=false;
   if(player.mode==='grab'||player.mode==='ropeclimb') player.mode='walk';
 }
@@ -1114,13 +1107,13 @@ function drawLeanIcon(){
 }
 
 /* ---------- hidden alcove: rappel ledge on the canyon-1 wall ---------- */
-const LEDGE={x0:2652,x1:2742,y:470,ropeX:2656,topY:296};
+const LEDGE={x0:3552,x1:3642,y:470,ropeX:3556,topY:296};
 const MEM={found:false};
 const MEM2={found:false};
-LEDGE.obj={x:2712,type:'lantern'}; LEDGE.mem=MEM;
-const LEDGE2={x0:8806,x1:8894,y:520,ropeX:8890,topY:300,obj:{x:8830,type:'bird'},mem:MEM2};
+LEDGE.obj={x:3612,type:'lantern'}; LEDGE.mem=MEM;
+const LEDGE2={x0:13506,x1:13594,y:520,ropeX:13590,topY:300,obj:{x:13530,type:'bird'},mem:MEM2};
 const MEM3={found:false};
-const LEDGE3={x0:15398,x1:15486,y:150,ropeX:15482,topY:-88,obj:{x:15422,type:'flute'},mem:MEM3};
+const LEDGE3={x0:22998,x1:23086,y:150,ropeX:23082,topY:-88,obj:{x:23022,type:'flute'},mem:MEM3};
 const LEDGES=[LEDGE,LEDGE2,LEDGE3];
 function startRappel(L,fromLedge){
   player.ledge=L||LEDGES[0];
@@ -1268,8 +1261,8 @@ function drawClouds(bleed){
     for(let x=ox-bleed-w;x<viewW+bleed;x+=w) ctx.drawImage(C.img,x,oy);
   }
 }
-const BIRDS=[{cx:2340,cy:120,r:80,sp:.33,ph:0},{cx:4780,cy:-30,r:95,sp:.27,ph:2.1},{cx:1500,cy:170,r:60,sp:.4,ph:4},
-  {cx:7675,cy:160,r:110,sp:.24,ph:1.2},{cx:11240,cy:10,r:85,sp:.3,ph:3.3},{cx:15740,cy:-210,r:100,sp:.26,ph:5}];
+const BIRDS=[{cx:3240,cy:120,r:80,sp:.33,ph:0},{cx:6680,cy:-30,r:95,sp:.27,ph:2.1},{cx:1500,cy:170,r:60,sp:.4,ph:4},
+  {cx:11475,cy:160,r:110,sp:.24,ph:1.2},{cx:16840,cy:10,r:85,sp:.3,ph:3.3},{cx:23340,cy:-210,r:100,sp:.26,ph:5}];
 function drawBirds(){
   ctx.strokeStyle='rgba(22,27,36,.8)'; ctx.lineWidth=1.4; ctx.lineCap='round';
   for(const b of BIRDS){
@@ -1288,7 +1281,7 @@ for(const si of [0,1,2,5,6,7]){
   const s=SEGS[si];
   for(let x=s[0][0]+24;x<s[s.length-1][0]-16;x+=47+((x*13)%23)) GRASS.push(x);
 }
-const BOULDERS=[350,1240,2860,4300,5430,6720,8480,9920,11260,12480,13650,16350,17150];
+const BOULDERS=[350,1240,1980,3760,4900,6200,8130,9420,12600,13180,15520,16860,18980,20500,21250,23950,25750];
 function drawDetails(){
   const w=windNow();
   const vis=viewW/cam.z*0.62+90;
@@ -1313,7 +1306,7 @@ function drawDetails(){
     ctx.beginPath(); ctx.arc(x-1,g.y-r*.55,r*.7,Math.PI*1.05,Math.PI*1.8); ctx.stroke();
   }
   ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=2;
-  for(const [ex,dir,ty] of [[900,-1,360],[975,1,352],[2100,-1,298],[2650,1,296],[4600,-1,148],[5000,1,150],[6300,-1,124],[6372,1,130],[7300,-1,262],[8050,1,268],[8900,-1,300],[9350,1,302],[11000,-1,95],[11480,1,95],[13040,-1,30],[13112,1,36],[15500,-1,-88],[15980,1,-90]]){
+  for(const [ex,dir,ty] of [[900,-1,360],[975,1,352],[3000,-1,298],[3550,1,296],[6500,-1,148],[6900,1,150],[9000,-1,124],[9072,1,130],[11100,-1,262],[11850,1,268],[13600,-1,300],[14050,1,302],[16600,-1,95],[17080,1,95],[19540,-1,30],[19612,1,36],[23100,-1,-88],[23580,1,-90]]){
     for(let i=1;i<=4;i++){
       const y=ty+34*i+((ex*i)%17);
       ctx.beginPath();
@@ -1334,9 +1327,10 @@ function drawDetails(){
 }
 
 /* ---------- campfire checkpoints + save ---------- */
-const FIRES=[{x:1060,lit:false},{x:2720,lit:false},{x:4160,lit:false},{x:5150,lit:false},
-  {x:6600,lit:false},{x:8560,lit:false},{x:10350,lit:false},{x:11640,lit:false},{x:12380,lit:false},
-  {x:13300,lit:false},{x:15420,lit:false},{x:16900,lit:false},{x:17700,lit:false}];
+const FIRES=[{x:1060,lit:false},{x:3620,lit:false},{x:6060,lit:false},{x:7050,lit:false},
+  {x:9300,lit:false},{x:13260,lit:false},{x:15950,lit:false},{x:17240,lit:false},{x:18880,lit:false},
+  {x:19800,lit:false},{x:23020,lit:false},{x:25500,lit:false},{x:26300,lit:false},
+  {x:2150,lit:false},{x:12420,lit:false},{x:20800,lit:false}];
 function saveGame(){
   try{ localStorage.setItem('highline_save',
     JSON.stringify({cp:player.lastCp,fires:FIRES.map(f=>f.lit?1:0),mem:MEM.found?1:0,mem2:MEM2.found?1:0,mem3:MEM3.found?1:0,muted,set:SET})); }catch(e){}
@@ -1498,9 +1492,9 @@ const player={x:90,y:0,vx:0,vy:0,face:1,phase:0,grounded:true,mode:'walk',lastSa
 const cam={x:0,y:0,z:1};
 const cine={on:false,t:0,dur:0,fx:0,fy:0,zoom:1,bar:0};
 
-const ZONES=[ {x0:2080,x1:2680,z:.74}, {x0:4580,x1:5030,z:.80},
-  {x0:7280,x1:8070,z:.66}, {x0:8880,x1:9370,z:.82}, {x0:10980,x1:11500,z:.80},
-  {x0:15480,x1:16000,z:.78} ];
+const ZONES=[ {x0:2980,x1:3630,z:.74}, {x0:6480,x1:6930,z:.80},
+  {x0:11080,x1:11870,z:.66}, {x0:13580,x1:14070,z:.82}, {x0:16580,x1:17100,z:.80},
+  {x0:23080,x1:23600,z:.78} ];
 
 function resetChapter(fromSave){
   const sv=fromSave?loadGame():null;
@@ -1509,9 +1503,9 @@ function resetChapter(fromSave){
   MEM.found=!!(sv&&sv.mem);
   MEM2.found=!!(sv&&sv.mem2);
   MEM3.found=!!(sv&&sv.mem3);
-  ACTX.done=(player.x>5940);
-  ACTX2.done=(player.x>12600);
-  AVA.done=(player.x>16100); AVA.on=false; AVA.t=0;
+  ACTX.done=(player.x>8640);
+  ACTX2.done=(player.x>19100);
+  AVA.done=(player.x>23700); AVA.on=false; AVA.t=0;
   WOUT.a=0;
   ENDS.on=false; ENDS.t=0; TOUR.on=false;
   resetBridge1();
@@ -1561,7 +1555,7 @@ const ICONS=[
   {x:880 ,glyph:'jump', r:64, cond:()=>player.grounded&&player.mode==='walk'&&player.x>=858&&player.x<=902, act:()=>doJump( 1)},
   {x:1000,glyph:'jump', r:64, cond:()=>player.grounded&&player.mode==='walk'&&player.x>=975&&player.x<=1020, act:()=>doJump(-1)},
   {x:1502,glyph:'eye',  r:58, cond:()=>player.grounded&&player.mode==='walk', act:inspectCamp},
-  {x:3384,glyph:'climb',r:56, cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALL.yTop+40, act:()=>startClimb(WALLS[0])}
+  {x:4284,glyph:'climb',r:56, cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALL.yTop+40, act:()=>startClimb(WALLS[0])}
 ];
 for(const f of FIRES){
   ICONS.push({x:f.x, glyph:'fire', r:54,
@@ -1579,23 +1573,23 @@ for(const L of LEDGES){
     cond:()=>player.grounded&&player.mode==='walk'&&player.y>L.topY+120&&!L.mem.found,
     act:()=>inspectMemory(L)});
 }
-ICONS.push({x:10184, glyph:'climb', r:56,
-  cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALLS[1].yTop+40&&player.x<10200,
+ICONS.push({x:15784, glyph:'climb', r:56,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALLS[1].yTop+40&&player.x<15800,
   act:()=>startClimb(WALLS[1])});
-ICONS.push({x:17584, glyph:'climb', r:56,
-  cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALLS[2].yTop+40&&player.x<17600,
+ICONS.push({x:26184, glyph:'climb', r:56,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.y>WALLS[2].yTop+40&&player.x<26200,
   act:()=>startClimb(WALLS[2])});
-ICONS.push({x:13002, glyph:'jump', r:64,
-  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=12978&&player.x<=13036,
+ICONS.push({x:19502, glyph:'jump', r:64,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=19478&&player.x<=19536,
   act:()=>doJump(1)});
-ICONS.push({x:13140, glyph:'jump', r:64,
-  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=13112&&player.x<=13168,
+ICONS.push({x:19640, glyph:'jump', r:64,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=19612&&player.x<=19668,
   act:()=>doJump(-1)});
-ICONS.push({x:6262, glyph:'jump', r:64,
-  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=6238&&player.x<=6296,
+ICONS.push({x:8962, glyph:'jump', r:64,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=8938&&player.x<=8996,
   act:()=>doJump(1)});
-ICONS.push({x:6400, glyph:'jump', r:64,
-  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=6372&&player.x<=6428,
+ICONS.push({x:9100, glyph:'jump', r:64,
+  cond:()=>player.grounded&&player.mode==='walk'&&player.x>=9072&&player.x<=9128,
   act:()=>doJump(-1)});
 function activeIcons(){
   const out=[];
@@ -1702,22 +1696,31 @@ function update(dt){
   cam.x+=(lookX-cam.x)*Math.min(1,dt*2.6);
   cam.y+=(player.y-cam.y)*Math.min(1,dt*2.0);
   const halfW=viewW/2/cam.z;
-  cam.x=Math.max(halfW-60,Math.min(18600-halfW+60,cam.x));
+  cam.x=Math.max(halfW-60,Math.min(27200-halfW+60,cam.x));
 
   PATHT+=dt;
   if(PATHT>=0.4){ PATHT=0; if(PATH.length<2400) PATH.push(player.x,player.y); }
   if(!cine.on&&player.mode==='walk'&&player.grounded){
-    if(!ACTX.done&&player.x>=5996){
+    if(!ACTX.done&&player.x>=8696){
       ACTX.done=true;
-      const gy=groundAt(6046).y;
-      startTour([{x:6046,y:gy-30,z:1.3,dur:1.6,hold:2.6}],'act2');
-    } else if(!ACTX2.done&&player.x>=12630){
+      startTour([
+        {x:8746 ,y:  95,z:1.20,dur:1.4,hold:1.2},
+        {x:11475,y: 270,z: .62,dur:2.4,hold:0.7},
+        {x:13825,y: 300,z: .80,dur:2.2,hold:0.6},
+        {x:16840,y:  95,z: .75,dur:2.2,hold:0.5},
+        {x:19206,y:   5,z: .90,dur:2.2,hold:1.0}
+      ],'act2');
+    } else if(!ACTX2.done&&player.x>=19130){
       ACTX2.done=true;
-      const gy=groundAt(12706).y;
-      startTour([{x:12706,y:gy-30,z:1.3,dur:1.6,hold:2.6}],'act3');
-    } else if(!AVA.done&&player.x>=16150){
+      startTour([
+        {x:19206,y:   5,z:1.20,dur:1.4,hold:1.0},
+        {x:22400,y: -55,z: .80,dur:2.4,hold:0.6},
+        {x:23340,y: -90,z: .70,dur:2.0,hold:0.5},
+        {x:26910,y:-408,z: .72,dur:2.6,hold:1.4}
+      ],'act3');
+    } else if(!AVA.done&&player.x>=23750){
       AVA.done=true; AVA.on=true; AVA.t=0;
-      startTour([{x:16050,y:20,z:.62,dur:1.5,hold:5.0}],'');
+      startTour([{x:23650,y:20,z:.62,dur:1.5,hold:5.0}],'');
     } else {
       for(const pk of PEEKS){
         if(!pk.done&&player.x>=pk.trig){ pk.done=true; startTour(pk.pts,''); break; }
@@ -1727,7 +1730,7 @@ function update(dt){
 
   updateScarf(dt);
 
-  if(!ENDS.on && !state.ended && player.x>=18240){
+  if(!ENDS.on && !state.ended && player.x>=26840){
     ENDS.on=true; ENDS.t=0;
   }
 }
@@ -1752,7 +1755,7 @@ function updateWalk(dt){
     if(a!==0) player.face=Math.sign(a);
     if(onBridge) player.vx+=windNow()*16*dt;
 
-    let nx=Math.max(30,Math.min(18420,player.x+player.vx*dt));
+    let nx=Math.max(30,Math.min(27020,player.x+player.vx*dt));
     const ng=groundAt(nx,player.y);
     if(!ng){ // would step into open air: hold the edge
       player.vx=0;
@@ -1764,7 +1767,7 @@ function updateWalk(dt){
       player.x=nx; player.y=ng.y;
       if(ng.bridge){
         const P=ng.bridge.pts, i=ng.i;
-        P[i].y+=26*dt; P[i+1].y+=26*dt;   // weight impulse
+        P[i].y+=18*dt; P[i+1].y+=18*dt;   // weight impulse
         if(ng.bridge.holes){
           for(const h of ng.bridge.holes){
             if(player.x>P[h[0]].x+2 && player.x<P[h[1]+1].x-2){
@@ -1789,7 +1792,7 @@ function updateWalk(dt){
     const g=groundAt(player.x,player.y);
     const inHole=g&&g.bridge&&g.bridge.holes&&g.bridge.holes.some(h=>
       player.x>g.bridge.pts[h[0]].x+2 && player.x<g.bridge.pts[h[1]+1].x-2);
-    if(g && !inHole && player.vy>0 && player.y>=g.y-1 && player.y<=g.y+14){
+    if(g && !inHole && player.vy>0 && player.y>=g.y-1 && player.y<=g.y+18){
       player.y=g.y; player.vy=0; player.grounded=true;
     }
   }
@@ -1929,7 +1932,7 @@ function drawTerrain(){
   }
 }
 function drawCanyonMist(){
-  const gaps=[[900,975,360],[2100,2650,300],[4600,5000,150],[6300,6372,124],[7300,8050,268],[8900,9350,300],[11000,11480,95],[13040,13112,30],[15500,15980,-90]];
+  const gaps=[[900,975,360],[3000,3550,300],[6500,6900,150],[9000,9072,124],[11100,11850,268],[13600,14050,300],[16600,17080,95],[19540,19612,30],[23100,23580,-90]];
   for(const [a,b,y] of gaps){
     const gr=ctx.createLinearGradient(0,y+60,0,y+560);
     gr.addColorStop(0,'rgba(141,148,164,0)');
@@ -2019,7 +2022,7 @@ function drawCamp(){
 function drawCairns(){
   cairn(120,groundAt(120).y);
   cairn(WORLD_END+20,groundAt(WORLD_END+20).y);
-  cairn(12630,groundAt(12630).y);
+  cairn(19130,groundAt(19130).y);
 }
 function cairn(x,y){
   ctx.fillStyle='#2d3441';
@@ -2244,7 +2247,7 @@ function attract(ft){
     partsUpdate(STEP);
     accA-=STEP;
   }
-  cam.x=2360; cam.y=298; cam.z=0.88;
+  cam.x=3260; cam.y=298; cam.z=0.88;
 }
 function frame(now){
   requestAnimationFrame(frame);
