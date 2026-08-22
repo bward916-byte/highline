@@ -72,6 +72,7 @@
     <h1 style="font-size:22px;letter-spacing:.5em;text-indent:.5em;">PAUSED</h1>
     <button class="card-btn" id="resumeBtn">RESUME</button>
     <button class="card-btn" id="restartBtn">LAST CHECKPOINT</button>
+    <button class="card-btn" id="newGameBtn">NEW JOURNEY</button>
     <button class="card-btn" id="optReduce">REDUCED MOTION: OFF</button>
     <button class="card-btn" id="optIcons">LARGE ICONS: OFF</button>
     <button class="card-btn" id="optRelax">RELAXED TIMING: OFF</button>
@@ -608,11 +609,11 @@ function GWD(){ return SET.relaxed?2.0:1.05; }
 /* ---------- cinematic camera tours (flyover + POI peeks) ---------- */
 const TOUR={on:false,pts:[],i:0,t:0,et:0,phase:'move',fx:0,fy:0,fz:1,label:''};
 const OPENING=[
-  {x: 520,y:400,z:.90,dur:0.01,hold:0.6},
-  {x:3275,y:300,z:.70,dur:2.6, hold:0.8},
-  {x:5400,y:172,z:.78,dur:2.4, hold:0.5},
-  {x:8746,y: 95,z:.85,dur:2.6, hold:1.2},
-  {x: 200,y:430,z:1.0,dur:2.6, hold:0.2}
+  {x: 520,y:400,z:.90,dur:0.01,hold:0.3},
+  {x:3275,y:300,z:.70,dur:2.6, hold:0},
+  {x:5400,y:172,z:.78,dur:2.3, hold:0},
+  {x:8746,y: 95,z:.85,dur:2.5, hold:0.5},
+  {x: 200,y:430,z:1.0,dur:2.6, hold:0}
 ];
 const PEEKS=[];   // POI peeks retired: each act opens with a full scroll-through instead
 function startTour(pts,label){
@@ -628,7 +629,11 @@ function tourUpdate(dt){
   if(TOUR.phase==='move'){
     TOUR.t+=dt;
     const k=Math.min(1,TOUR.t/cur.dur);
-    const e=k*k*(3-2*k);
+    const first=TOUR.i===0, last=TOUR.i===P.length-1;
+    const e=(first&&last)?k*k*(3-2*k)
+           :first?k*k
+           :last?1-(1-k)*(1-k)
+           :k;
     cam.x=TOUR.fx+(cur.x-TOUR.fx)*e;
     cam.y=TOUR.fy+(cur.y-TOUR.fy)*e;
     cam.z=TOUR.fz+(cur.z-TOUR.fz)*e;
@@ -2341,19 +2346,19 @@ function update(dt){
     if(!ACTX.done&&player.x>=8696){
       ACTX.done=true;
       startTour([
-        {x:8746 ,y:  95,z:1.20,dur:1.4,hold:1.2},
-        {x:11475,y: 270,z: .62,dur:2.4,hold:0.7},
-        {x:13825,y: 300,z: .80,dur:2.2,hold:0.6},
-        {x:16840,y:  95,z: .75,dur:2.2,hold:0.5},
-        {x:19206,y:   5,z: .90,dur:2.2,hold:1.0}
+        {x:8746 ,y:  95,z:1.20,dur:1.2,hold:0},
+        {x:11475,y: 270,z: .62,dur:2.4,hold:0},
+        {x:13825,y: 300,z: .80,dur:2.1,hold:0},
+        {x:16840,y:  95,z: .75,dur:2.1,hold:0},
+        {x:19206,y:   5,z: .90,dur:2.2,hold:0.5}
       ],'act2');
     } else if(!ACTX2.done&&player.x>=19130){
       ACTX2.done=true;
       startTour([
-        {x:19206,y:   5,z:1.20,dur:1.4,hold:1.0},
-        {x:22400,y: -55,z: .80,dur:2.4,hold:0.6},
-        {x:23340,y: -90,z: .70,dur:2.0,hold:0.5},
-        {x:26910,y:-408,z: .72,dur:2.6,hold:1.4}
+        {x:19206,y:   5,z:1.20,dur:1.2,hold:0},
+        {x:22400,y: -55,z: .80,dur:2.3,hold:0},
+        {x:23340,y: -90,z: .70,dur:1.9,hold:0},
+        {x:26910,y:-408,z: .72,dur:2.6,hold:0.6}
       ],'act3');
     } else if(!AVA.done&&player.x>=23750){
       AVA.done=true; AVA.on=true; AVA.t=0;
@@ -2956,6 +2961,13 @@ pauseBtn.addEventListener('click',togglePause);
 document.getElementById('resumeBtn').addEventListener('click',togglePause);
 document.getElementById('restartBtn').addEventListener('click',()=>{
   resetChapter(true); state.paused=false; pausedEl.classList.add('hidden');
+});
+document.getElementById('newGameBtn').addEventListener('click',()=>{
+  try{ localStorage.removeItem('highline_save'); }catch(_){}
+  resetChapter(false);
+  state.paused=false; pausedEl.classList.add('hidden');
+  cam.x=player.x; cam.y=player.y; cam.z=1;
+  startTour(OPENING,'title');
 });
 document.getElementById('againBtn').addEventListener('click',()=>resetChapter(false));
 const SETBTNS=[['optReduce','reduce','REDUCED MOTION'],['optIcons','big','LARGE ICONS'],['optRelax','relaxed','RELAXED TIMING']];
