@@ -1503,7 +1503,7 @@ function updateGrab(dt){
     COLL.win-=dt;
     if(COLL.win<=0){
       player.mode='walk'; player.grounded=false; player.vy=140;
-      COLL.state='done'; return;
+      COLL.state='missed'; return;    // a miss re-arms on respawn
     }
   } else if(COLL.t2>2.2){
     player.mode='ropeclimb'; COLL.ci=i;
@@ -1521,13 +1521,15 @@ function updateRopeClimb(dt){
   if(COLL.ci>=B.n-1.2){
     player.mode='walk'; player.x=3562;
     player.y=groundAt(3562).y; player.grounded=true;
-    player.face=1; player.lastSafe=3562;
+    player.face=1; player.lastSafe=3562; player.lastSafeY=player.y;
     COLL.state='done';
+    saveGame();
   }
 }
 function resetBridge1(){
   BRIDGES[0]=makeBridge(3000,3550,34,26);
-  COLL.state='armed'; COLL.grabbed=false;
+  if(COLL.state!=='done') COLL.state='armed';   // retry only if it never succeeded
+  COLL.grabbed=false;
   if(player.mode==='grab'||player.mode==='ropeclimb') player.mode='walk';
 }
 function grabIconPos(){ return w2s(player.x, player.y-96); }
@@ -1903,7 +1905,7 @@ const FIRES=[{x:1060,lit:false},{x:3620,lit:false},{x:6060,lit:false},{x:7050,li
   {x:2150,lit:false},{x:12420,lit:false},{x:20800,lit:false}];
 function saveGame(){
   try{ localStorage.setItem('highline_save',
-    JSON.stringify({cp:player.lastCp,fires:FIRES.map(f=>f.lit?1:0),mem:MEM.found?1:0,mem2:MEM2.found?1:0,mem3:MEM3.found?1:0,lvl:XP.lvl,xpv:XP.v,bombs:HERO.bombs,fork:FORK.done,pk:PICKUPS.map(p=>p.got?1:0),muted,set:SET})); }catch(e){}
+    JSON.stringify({cp:player.lastCp,fires:FIRES.map(f=>f.lit?1:0),mem:MEM.found?1:0,mem2:MEM2.found?1:0,mem3:MEM3.found?1:0,lvl:XP.lvl,xpv:XP.v,bombs:HERO.bombs,fork:FORK.done,coll:COLL.state==='done'?1:0,pk:PICKUPS.map(p=>p.got?1:0),muted,set:SET})); }catch(e){}
 }
 function loadGame(){
   try{ const s=localStorage.getItem('highline_save'); return s?JSON.parse(s):null; }
@@ -2097,7 +2099,9 @@ function resetChapter(fromSave){
   AVA.done=(player.x>23700); AVA.on=false; AVA.t=0;
   WOUT.a=0;
   ENDS.on=false; ENDS.t=0; TOUR.on=false;
+  COLL.state='armed';
   resetBridge1();
+  if(sv&&sv.coll) COLL.state='done';
   PATH.length=0; PATHT=0;
   PEEKS.forEach(p=>{ p.done=(p.trig<player.x+60); });
   GUST.phase='idle'; GUST.next=3.5; GUST.braced=false;
